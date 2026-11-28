@@ -460,7 +460,7 @@ renderQuickTools();
      if(!btn)return;
      const label=detail.querySelector(':scope > summary')?.textContent.trim();
      if(label)btn.textContent=label;
-     (protectedAppIds.has(btn.id)||['toolsOpenCalendarBtn','openCookingHistoryBtn'].includes(btn.id)?appItems:bakingItems).push(btn);
+     (protectedAppIds.has(btn.id)||['toolsOpenCalendarBtn','openCookingHistoryBtn','openInstallFromToolsBtn'].includes(btn.id)?appItems:bakingItems).push(btn);
    });
    const autoButton=originalMain.querySelector('#autoSaveLocationBtn');
    if(autoButton){const block=autoButton.parentElement;if(block){block.style.margin='0';block.style.padding='0';block.style.border='0';autoButton.style.width='100%';autoButton.style.minHeight='44px';appItems.push(block);}}

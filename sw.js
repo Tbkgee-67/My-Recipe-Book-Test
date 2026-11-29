@@ -1,5 +1,5 @@
 // My Recipe Book - production service worker
-// Release marker: public recipe library opens in-app so Android Back returns to start screen (2026-11-26)
+// Release marker: isolate Test app recipe, photo, and settings storage (2026-11-28)
 // Network-first keeps the installed app current when online, with a cache fallback offline.
 
 const CACHE_PREFIX = "my-recipe-book-cache:";

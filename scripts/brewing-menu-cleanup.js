@@ -3,7 +3,7 @@
   function clean(){
     document.querySelectorAll('body *').forEach(el=>{
       if(el.children.length>0) return;
-      const label=(el.textContent||'').trim().replace(/^🍞\\s*/, '').trim();
+      const label=(el.textContent||'').replace(/^\\s*🍞\\s*/, '').trim();
       if(label==='Baking Tools'){
         const details=el.closest('details');
         if(details) details.remove();

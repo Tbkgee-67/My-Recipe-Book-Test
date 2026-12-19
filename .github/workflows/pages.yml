@@ -3,13 +3,6 @@ name: Deploy test recipe apps to GitHub Pages
 on:
   push:
     branches: [main]
-    paths:
-      - 'apps/**'
-      - '*.js'
-      - '*.css'
-      - 'scripts/**'
-      - '*.png'
-      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:

@@ -506,6 +506,9 @@ renderQuickTools();
  const host=$('toolsPage'); if(!host)return;
  const panel=host.querySelector(':scope > .panel'); if(!panel)return;
  const firstArea=panel.querySelector(':scope > .tool-content > .tools-sections'); if(!firstArea)return;
+ // Standalone split apps already have their own curated tools menu in index.html.
+ // Do not rebuild that menu into the legacy all-sections Baking/Sourdough/Smoking groups.
+ if(location.pathname.includes('/apps/'))return;
  const quickManager=host.querySelector('#appQuickToolsManager')?.closest('details');
  const originalMain=host.querySelector('.main-tool-dropdown');
  const orderKey='myRecipeBook_groupedToolsOrder_v2';

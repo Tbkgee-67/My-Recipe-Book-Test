@@ -10,7 +10,7 @@ function recipeMarkup(r,actions=true){
  ${r.description?`<p>${lines(r.description)}</p>`:''}
  ${r.photo?`<img src="${esc(r.photo)}" alt="${esc(r.title)}">`:''}
  <p class="meta">${[r.yield,r.times,Array.isArray(r.categories)?r.categories.join(', '):''].filter(Boolean).map(esc).join(' · ')}</p>
- ${actions?`<div class="recipe-actions no-print"><button onclick="window.print()">Save as PDF</button><button class="secondary" onclick="window.print()">Print recipe</button><button class="secondary" onclick="downloadRecipeById('${esc(r.id)}')">Download recipe data</button></div>`:''}
+ ${actions?`<div class="recipe-actions no-print"><button onclick="addToMyStudio('${esc(r.id)}')">Add to My Studio</button><button onclick="window.print()">Save as PDF</button><button class="secondary" onclick="window.print()">Print recipe</button><button class="secondary" onclick="downloadRecipeById('${esc(r.id)}')">Download recipe data</button></div>`:''}
  ${r.ingredients?`<h2>Ingredients</h2><pre>${lines(r.ingredients)}</pre>`:''}
  ${r.directions?`<h2>Directions</h2><pre>${lines(r.directions)}</pre>`:''}
  ${r.nutrition?`<h2>Nutrition</h2><pre>${lines(r.nutrition)}</pre>`:''}
@@ -20,6 +20,7 @@ function recipeMarkup(r,actions=true){
  ${r.sourceLink?`<p class="source">Recipe source: <a href="${esc(r.sourceLink)}" target="_blank" rel="noopener">${esc(r.sourceName||"Original source")}</a></p>`:'' }
  </article>`;
 }
+function addToMyStudio(id){const r=window.publicRecipeItems.find(x=>String(x.id)===String(id));if(!r)return;const text=[r.title,r.description,...(Array.isArray(r.categories)?r.categories:[])].join(' ').toLowerCase();let recommended=r.section==='Smoking / Curing'?'Smoking / Curing':r.section==='Brewing'?'Brewing':(/\b(sourdough|starter|levain|discard|wild yeast)\b/.test(text)?'Sourdough':'Baking');const choices=['Meals','Baking','Sourdough','Smoking / Curing','Brewing'];const answer=prompt('Add this recipe to which studio?\nChoose: Meals, Baking, Sourdough, Smoking / Curing, or Brewing.',recommended);if(answer===null)return;const destination=choices.find(x=>x.toLowerCase()===answer.trim().toLowerCase());if(!destination){alert('That studio name was not recognized. Nothing was transferred.');return;}const slugs={Meals:'meals',Baking:'baking',Sourdough:'sourdough','Smoking / Curing':'smoking',Brewing:'brewing'};const attribution=r.sourceLink?'Source: '+(r.sourceName||r.sourceLink):'';const payload={...r,section:destination,photo:r.photo?new URL(r.photo,location.href).href:'',websiteLink:r.websiteLink||r.sourceLink||'',notes:[r.notes,attribution].filter(Boolean).join('\n')};try{localStorage.setItem('tbk_public_recipe_handoff_v1',JSON.stringify(payload));location.href='../apps/'+slugs[destination]+'/';}catch(e){alert('The recipe could not be prepared for transfer. Please try again.');}}
 function downloadRecipeById(id){
  const r=window.publicRecipeItems.find(x=>x.id===id); if(!r)return;
  const blob=new Blob([JSON.stringify(r,null,2)],{type:'application/json'});

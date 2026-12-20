@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#171513">
+<title>The Smoking Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#171513;--panel:#24201c;--panel2:#2d2721;--gold:#d6a84b;--gold2:#f0c66e;--text:#f6f0e7;--muted:#b9ad9d;--line:#4a3d2c;--red:#d97966}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}header{padding:22px 18px 16px;text-align:center;border-bottom:1px solid var(--line);background:#1d1915}h1{margin:0;color:var(--gold2);font-size:clamp(25px,5vw,34px)}header p{margin:5px 0 0;color:var(--muted)}main{max-width:760px;margin:auto;padding:18px 14px 42px}.screen{display:none}.screen.active{display:block}.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.tile{min-height:130px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#30271d,#211d19);color:var(--text);padding:18px;text-align:left;cursor:pointer}.tile strong{display:block;color:var(--gold2);font-size:22px;margin-bottom:6px}.tile span{color:var(--muted);font-size:14px}.tile .emoji{font-size:28px;display:block;margin-bottom:8px}.section-title{color:var(--gold2);font-size:24px;margin:8px 0 14px}.sub{color:var(--muted);margin-top:-8px}.tool-list{display:grid;gap:10px}.tool{width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:13px;padding:15px;font-size:16px;cursor:pointer}.tool:after{content:"›";float:right;color:var(--gold);font-size:23px;line-height:18px}.tool-row{display:flex;align-items:stretch;gap:7px}.tool-row .tool{flex:1}.tool-move{min-width:42px;border:1px solid var(--line);border-radius:11px;background:#342b21;color:var(--gold2);font-size:20px;font-weight:800;cursor:pointer}.tool-move:disabled{opacity:.28;cursor:default}.bar{display:flex;gap:10px;align-items:center;margin-bottom:18px}.back{background:#342b21;color:var(--gold2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-weight:650}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}.panel h3{margin:0 0 12px;color:var(--gold2)}label{display:block;color:var(--muted);font-size:14px;margin:12px 0 5px}input,select,textarea{width:100%;padding:12px;border:1px solid #5a4a36;border-radius:10px;background:#171513;color:var(--text);font:inherit}textarea{min-height:110px;resize:vertical}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{background:var(--gold);color:#21190e;border:0;border-radius:10px;padding:12px 16px;font-weight:750;margin-top:14px;cursor:pointer}.btn.secondary{background:#3a3024;color:var(--gold2);border:1px solid var(--line)}.result{margin-top:14px;padding:14px;background:#171b16;border:1px solid #53623e;border-radius:12px;color:#e4f1d0;font-size:18px;font-weight:700}.small{font-size:13px;color:var(--muted)}.recipe{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:10px 0}.recipe h3{margin:0 0 5px;color:var(--gold2)}.recipe-section{margin-top:13px;padding-top:10px;border-top:1px solid var(--line)}.recipe-section h4{margin:0 0 6px;color:var(--gold2);font-size:16px}.recipe-content{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text)}.recipe pre{white-space:pre-wrap;font:inherit;color:var(--muted)}.recipe-actions{display:flex;gap:8px;flex-wrap:wrap}.danger{color:#ffb4a6}.hidden{display:none!important}.notice{padding:11px 13px;background:#292319;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:13px;margin:12px 0}
+@media(max-width:440px){.tiles{gap:9px}.tile{min-height:118px;padding:14px}.grid2{grid-template-columns:1fr}}
+
+.cure-panel{padding:22px 20px;border:1px solid #72542f;border-radius:18px;background:#211a16;margin:12px 0 20px}
+.cure-panel h3{font-size:1.45rem;margin:4px 0 18px;color:#f0e2ca}
+.cure-panel>p{line-height:1.35;margin:0 0 20px}
+.cure-panel label{display:block;font-weight:700;margin:18px 0 8px;color:#eee0c8}
+.cure-panel input,.cure-panel select{width:100%;min-height:52px;padding:12px 15px;border:1px solid #80633e;border-radius:13px;background:#17120f;color:#f5ead8;font-size:1rem;box-sizing:border-box}
+.cure-panel .small{margin:7px 0 12px;color:#c9bca9;line-height:1.3}
+.cure-panel .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+.cure-panel .btn{min-height:52px;background:#e6a21b;color:#17110b;font-weight:700;border:1px solid #d28b0c;border-radius:13px}
+.cure-panel .btn.secondary{background:transparent;color:#e8c58c;border-color:#80633e}
+.cure-panel .notice{margin-top:20px;padding:18px;border:1px solid #80633e;border-radius:15px;background:#2a211b;color:#e9d7b8}
+.cure-panel .notice p{margin:8px 0 0}
+@media(min-width:700px){.cure-panel{padding:28px 32px}.cure-panel label{display:block}.cure-panel input,.cure-panel select{max-width:100%}}
+</style>
+
+<style id="studioZoomStyles">
+#studioZoomControls{position:relative;right:auto;top:auto;bottom:auto;z-index:2;display:inline-flex;flex:0 0 auto;align-items:center;gap:3px;padding:3px;background:rgba(35,27,20,.96);border:1px solid #80633e;border-radius:14px;box-shadow:0 3px 14px #0008;color:#f5dfb5;font:700 14px/1 system-ui,sans-serif}
+#studioZoomControls button{min-width:27px;min-height:27px;border:1px solid #9a7540;border-radius:10px;background:#3a2c1e;color:#ffe0a0;font:700 21px/1 system-ui,sans-serif;padding:5px}
+#studioZoomValue{min-width:34px;text-align:center;font-variant-numeric:tabular-nums}
+@media(max-width:480px){#studioZoomControls{gap:2px;padding:2px}#studioZoomControls button{min-width:25px;min-height:25px;font-size:17px}#studioZoomValue{min-width:30px;font-size:11px}}
+</style>
+</head>
+<body>
+<header><h1>The Smoking Studio</h1><p>Smoking · Curing · Sausage · Jerky</p></header>
+<main>
+<section id="home" class="screen active">
+  <div class="tiles">
+    <button class="tile" onclick="openSection('Smoking')"><span class="emoji">🔥</span><strong>Smoking</strong><span>Smoked meat recipes</span></button>
+    <button class="tile" onclick="openSection('Curing')"><span class="emoji">🥓</span><strong>Curing</strong><span>Dry and wet cure recipes</span></button>
+    <button class="tile" onclick="openSection('Sausage')"><span class="emoji">🌭</span><strong>Sausage</strong><span>Sausage and charcuterie</span></button>
+    <button class="tile" onclick="openSection('Jerky')"><span class="emoji">🥩</span><strong>Jerky</strong><span>Jerky and dried meat</span></button>
+  </div>
+  <div class="tiles" style="margin-top:13px">
+    <button class="tile" onclick="showTools()"><span class="emoji">🛠️</span><strong>Smoking Tools</strong><span>All smoking and curing calculators in one place</span></button>
+    <button class="tile" onclick="showBackup()"><span class="emoji">💾</span><strong>Backup &amp; Restore</strong><span>Save or restore your smoking and curing recipes</span></button>
+  </div>
+</section>
+<section id="section" class="screen"><div class="bar"><button class="back" onclick="goHome()">← Home</button><h2 id="sectionName" class="section-title"></h2></div><p class="sub">Recipes in this category.</p><div id="sectionRecipes"></div><button class="btn secondary" onclick="openRecipeManagerForSection()">＋ Add or import recipe</button></section><section id="tools" class="screen"><div class="bar"><button class="back" onclick="goHome()">← Home</button><h2 class="section-title">Smoking Tools</h2></div><p class="sub">All tools are listed together. Each opens on its own page.</p><div id="toolsGroups"></div><div class="panel"><h3>Recipe management</h3><p class="small">Import, add, edit or manage all your recipes.</p><button class="btn" onclick="showRecipes()">Open Recipe Manager</button></div></section>
+<section id="toolPage" class="screen"><div class="bar"><button class="back" onclick="backToSection()">← Back</button><h2 id="toolTitle" class="section-title"></h2></div><div id="toolBody"></div></section>
+<section id="recipes" class="screen"><div class="bar"><button class="back" onclick="goHome()">← Home</button><h2 class="section-title">Recipe Manager</h2></div>
+<div class="panel"><h3>Import a recipe</h3><p class="small">Choose a PDF, text file, JSON recipe file, or CSV. PDF text is extracted and placed into editable recipe fields before saving.</p>
+<input id="recipeFile" type="file" accept=".pdf,.txt,.text,.json,.csv,application/pdf,text/plain,application/json,text/csv">
+<div class="notice">For scanned or photo-only PDFs, the text may not extract. You can still paste the recipe into the fields below.</div>
+<div id="pdfStatus" class="small"></div>
+</div>
+<div class="panel"><h3>Add or edit recipe</h3>
+<label>Recipe name</label><input id="rName" placeholder="e.g. Maple smoked bacon">
+<label>Type</label><select id="rType"><option>Smoking</option><option>Curing</option><option>Sausage</option><option>Jerky</option><option>Other</option></select>
+<label>Description</label><textarea id="rDesc" placeholder="Short description"></textarea>
+<label>Ingredients</label><textarea id="rIngredients" placeholder="Ingredient quantities, one per line"></textarea>
+<label>Directions</label><textarea id="rDirections" placeholder="Steps, one per line"></textarea>
+<label>Source / website link</label><input id="rSource" placeholder="https://...">
+<label>Recipe picture</label><input id="rPhotoFile" type="file" accept="image/*"><div id="photoPreview" class="small" style="margin-top:8px"></div>
+<button class="btn" id="saveRecipeBtn" onclick="saveRecipe()">Save Recipe</button><button class="btn secondary" onclick="clearRecipeForm()">Clear</button>
+</div><h3 class="section-title" style="font-size:20px">Saved recipes</h3><div id="recipeList"></div>
+</section>
+<section id="backup" class="screen"><div class="bar"><button class="back" onclick="goHome()">← Home</button><h2 class="section-title">Backup &amp; Restore</h2></div><div class="panel"><h3>Backup your recipes</h3><p class="small">Download your recipes as a JSON backup file.</p><button class="btn" onclick="exportBackup()">Download Backup</button></div><div class="panel"><h3>Restore recipes</h3><label>Select a previous Studio backup (.json)</label><input id="backupFile" type="file" accept=".json,application/json"><button class="btn" onclick="importBackup()">Restore Backup</button><p id="backupStatus" class="small"></p></div></section>
+</main>
+<script>
+const tools=[
+ 'Dry Cure Calculator',
+ 'Wet Cure / Brine Calculator',
+ 'Equilibrium Cure Calculator',
+ 'Salt & Cure Scaling',
+ 'Meat Weight Scaling',
+ 'Smoking Temperature & Time Guide',
+ 'Temperature Probe Log'
+];
+let currentSection="Smoking",currentRecipeId=null;
+const $=id=>document.getElementById(id);
+function renderScreen(id){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));const target=$(id);if(target)target.classList.add('active');window.scrollTo(0,0)}
+function show(id,addHistory=true){
+ if(addHistory){const state={smokingStudio:true,screen:id,section:currentSection};history.pushState(state,'','#'+id)}
+ renderScreen(id);
+}
+function restoreScreenFromHistory(event){
+ const state=event.state;
+ if(state&&state.smokingStudio){if(state.section)currentSection=state.section;renderScreen(state.screen||'home');}
+ else {renderScreen('home');history.replaceState({smokingStudio:true,screen:'home',section:currentSection},'','#home');}
+}
+window.addEventListener('popstate',restoreScreenFromHistory);
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&history.state&&history.state.smokingStudio)history.back()});
+if(!history.state||!history.state.smokingStudio)history.replaceState({smokingStudio:true,screen:'home',section:currentSection},'','#home');
+function goHome(){show('home')}
+function openSection(s){currentSection=s;$('sectionName').textContent=s;renderSectionRecipes(s);show('section')}
+function renderSectionRecipes(s){let host=$('sectionRecipes');host.innerHTML='';let a=getRecipes().filter(r=>(r.type||'Other').toLowerCase()===s.toLowerCase());if(!a.length){host.innerHTML='<p class="small">No '+s.toLowerCase()+' recipes saved yet. Use “Add or import recipe” to add one.</p>';return}a.forEach(r=>host.appendChild(recipeCard(r)))}
+function openRecipeManagerForSection(){showRecipes();$('rType').value=currentSection}
+function getOrderedSmokingTools(){try{let saved=JSON.parse(localStorage.getItem('smokingStudioToolOrder')||'null');if(Array.isArray(saved)){let valid=saved.filter(x=>tools.includes(x));return [...valid,...tools.filter(x=>!valid.includes(x))]}}catch(e){}return [...tools]}
+function moveSmokingTool(index,delta){let a=getOrderedSmokingTools(),to=index+delta;if(to<0||to>=a.length)return;[a[index],a[to]]=[a[to],a[index]];localStorage.setItem('smokingStudioToolOrder',JSON.stringify(a));showTools(false)}
+function showTools(addHistory=true){let host=$('toolsGroups');host.innerHTML='';let list=document.createElement('div');list.className='tool-list';let ordered=getOrderedSmokingTools();ordered.forEach((t,i)=>{let row=document.createElement('div');row.className='tool-row';let b=document.createElement('button');b.className='tool';b.textContent=t;b.onclick=()=>openTool(t,'Smoking');let up=document.createElement('button');up.className='tool-move';up.type='button';up.textContent='↑';up.title='Move '+t+' up';up.disabled=i===0;up.onclick=()=>moveSmokingTool(i,-1);let down=document.createElement('button');down.className='tool-move';down.type='button';down.textContent='↓';down.title='Move '+t+' down';down.disabled=i===ordered.length-1;down.onclick=()=>moveSmokingTool(i,1);row.append(b,up,down);list.appendChild(row)});host.appendChild(list);if(addHistory)show('tools')}
+function backToSection(){show('tools')}
+function openTool(t,category=currentSection){currentSection=category;$('toolTitle').textContent=t;$('toolBody').innerHTML=toolMarkup(t,category);show('toolPage')}
+function unitOptions(){return '<option value="L">Litres (L)</option><option value="US">US gallons (US gal)</option><option value="IMP">Imperial gallons (Imp gal)</option>'}
+function volumeField(label,id='volume'){return `<label>${label}</label><div class="grid2"><input id="${id}" type="number" min="0" step="any" placeholder="Enter volume"><select id="${id}Unit">${unitOptions()}</select></div>`}
+function toolMarkup(t,s){
+ if(t==='Dry Cure Calculator')return `<div class="panel cure-panel"><h3>EQ Dry Cure Calculator</h3><p>Calculate the curing salt, additional salt and sugar for an equilibrium dry cure. Enter the values from your tested recipe and the exact curing-salt label.</p>
+<label>Meat weight unit</label><select id="dryUnit"><option value="g">Grams (g)</option><option value="kg">Kilograms (kg)</option><option value="lb">Pounds (lb)</option></select>
+<label>Meat weight</label><input id="dryWeight" type="number" min="0" step="any" placeholder="Enter meat weight">
+<label>Cure #1 nitrite %</label><select id="dryNitrite"><option value="6.25">6.25%</option><option value="5">5%</option></select><p class="small">Check the nitrite percentage on your curing-salt label. Common values include 6.25% and 5%.</p>
+<label>Desired salt %</label><select id="drySalt"><option value="2">2%</option><option value="2.5">2.5%</option><option value="3">3%</option><option value="1.5">1.5%</option></select>
+<label>Desired sugar %</label><select id="drySugar"><option value="1">1%</option><option value="0">0%</option><option value="0.5">0.5%</option><option value="1.5">1.5%</option><option value="2">2%</option></select>
+<label>Parts per million nitrite (ppm)</label><select id="dryPpm"><option value="156">156</option><option value="120">120</option><option value="156">156 (recipe specified)</option></select>
+<div class="grid2"><button class="btn" onclick="calcDryCure()">Calculate</button><button class="btn secondary" onclick="resetCure('dry')">Reset</button></div><div id="dryOut"></div>
+<div class="notice"><strong>Important curing safety</strong><p>Always follow a tested recipe and the exact product label. Never exceed the recommended levels of curing salt (nitrite). When in doubt, do not guess.</p></div></div>`;
+ if(t==='Wet Cure / Brine Calculator')return `<div class="panel cure-panel"><h3>Wet Cure / Brine Calculator</h3><p>Calculate the curing salt, salt and sugar for a wet cure or brine.</p>
+<label>Meat weight unit</label><select id="wetUnit"><option value="g">Grams (g)</option><option value="kg">Kilograms (kg)</option><option value="lb">Pounds (lb)</option></select>
+<label>Meat weight</label><input id="wetWeight" type="number" min="0" step="any" placeholder="Enter meat weight">
+<label>Cure #1 nitrite %</label><select id="wetNitrite"><option value="6.25">6.25%</option><option value="5">5%</option></select><p class="small">Check the nitrite percentage on your curing-salt label. Common values include 6.25% and 5%.</p>
+<label>Brine type</label><select id="brineType"><option value="traditional">Standard (traditional)</option><option value="equilibrium">Equilibrium</option></select><p class="small">Standard brine uses water weight equal to meat weight.</p>
+<label>Brine % (total brine to meat weight)</label><select id="brinePct"><option value="100">100%</option><option value="75">75%</option><option value="50">50%</option><option value="125">125%</option><option value="150">150%</option></select><p class="small">100% = brine weight equals meat weight.</p>
+<label>Desired salt % (of meat weight)</label><select id="wetSalt"><option value="2">2%</option><option value="2.5">2.5%</option><option value="3">3%</option><option value="1.5">1.5%</option></select>
+<label>Desired sugar % (of meat weight)</label><select id="wetSugar"><option value="1">1%</option><option value="0">0%</option><option value="0.5">0.5%</option><option value="1.5">1.5%</option><option value="2">2%</option></select>
+<label>Parts per million nitrite (ppm)</label><select id="wetPpm"><option value="156">156</option><option value="120">120</option></select>
+<div class="grid2"><button class="btn" onclick="calcWetBrine()">Calculate</button><button class="btn secondary" onclick="resetCure('wet')">Reset</button></div><div id="wetOut"></div>
+<div class="notice"><strong>Important curing safety</strong><p>Use a validated wet-cure formulation for the specific meat and process. Cure #1 calculations depend on the full brine method and applicable limits; never rely on a generic calculator to establish a safe curing formula.</p></div></div>`;
+ if(t==='Meat Weight Scaling')return `<div class="panel"><h3>Batch and meat weight scaling</h3><label>Original batch meat weight (kg)</label><input id="scaleFrom" type="number" min="0" step=".01"><label>Target meat weight (kg)</label><input id="scaleTo" type="number" min="0" step=".01"><button class="btn" onclick="calcMeatScale()">Calculate factor</button><div id="out"></div><p class="small">Multiply ordinary recipe ingredients by the factor. Confirm curing ingredients against the validated formulation rather than relying on a simple scale-up.</p></div>`;
+ if(t==='Smoking Temperature & Time Guide')return `<div class="panel"><h3>Smoking reference</h3><p>Choose a food-safe internal temperature target using an authoritative food-safety source for the specific meat and product. Time varies with thickness, smoker stability, airflow and weather; use a calibrated probe rather than time alone.</p><div class="notice">Keep raw meat refrigerated during preparation. Avoid using smoke colour or elapsed time as proof of doneness. Follow tested recipes for curing, fermentation and drying.</div><label>Food / product</label><select id="guideFood"><option>Whole muscle pork</option><option>Ground pork sausage</option><option>Whole muscle beef</option><option>Poultry</option><option>Fish</option></select><label>Notes for this cook</label><textarea id="guideNotes" placeholder="Record smoker temperature, internal temperature and observations…"></textarea></div>`;
+ if(t==='Temperature Probe Log')return `<div class="panel"><h3>Manual temperature log</h3><p class="small">Record readings from your own probe. This page does not connect directly to Bluetooth or Wi-Fi probes.</p><label>Probe / meat label</label><input id="probeName" placeholder="e.g. Brisket – probe 1"><div class="grid2"><div><label>Smoker temperature (°C)</label><input id="pitTemp" type="number" step=".1"></div><div><label>Meat internal temperature (°C)</label><input id="meatTemp" type="number" step=".1"></div></div><button class="btn" onclick="logProbe()">Add reading</button><div id="out"></div></div>`;
+ return '<div class="panel">Tool unavailable.</div>';
+}
+function cureWeight(v,u){return u==='kg'?v*1000:u==='lb'?v*453.59237:v}
+function calcDryCure(){let w=cureWeight(+$('dryWeight').value,$('dryUnit').value),nit=+$('dryNitrite').value,ppm=+$('dryPpm').value,salt=+$('drySalt').value,sugar=+$('drySugar').value;if(!(w>0)||!nit||!ppm){$('dryOut').innerHTML='<div class="result">Enter a valid meat weight and recipe values.</div>';return}let cure=w/1000*ppm/(nit*10),totalSalt=w*salt/100,additional=totalSalt-cure,sug=w*sugar/100;if(additional<0){$('dryOut').innerHTML='<div class="result">The selected cure amount exceeds the desired total salt target. Review your recipe values.</div>';return}$('dryOut').innerHTML=`<div class="result"><strong>Calculated ingredient amounts</strong><br>Cure #1: ${fmt(cure,2)} g<br>Additional salt: ${fmt(additional,2)} g<br>Sugar: ${fmt(sug,2)} g</div><p class="small">Verify this result against a validated recipe, the exact product label and the permitted nitrite limits for your process.</p>`}
+function calcWetBrine(){let w=cureWeight(+$('wetWeight').value,$('wetUnit').value),ratio=+$('brinePct').value/100,salt=+$('wetSalt').value,sugar=+$('wetSugar').value,nit=+$('wetNitrite').value,ppm=+$('wetPpm').value;if(!(w>0)||!nit||!ppm){ $('wetOut').innerHTML='<div class="result">Enter a valid meat weight and cure-label values.</div>';return}let water=w*ratio,sa=w*salt/100,su=w*sugar/100,systemWeight=w+water,cure=systemWeight*ppm/(nit*10000);$('wetOut').innerHTML=`<div class="result"><strong>Calculated brine ingredients</strong><br>Water: ${fmt(water,1)} g (approximately ${fmt(water/1000,3)} L)<br>Cure #1 (${nit}% nitrite): ${fmt(cure,2)} g<br>Salt: ${fmt(sa,2)} g<br>Sugar: ${fmt(su,2)} g<br>Calculation basis: ${fmt(systemWeight,1)} g meat + water</div><p class="small">Cure #1 estimate uses the selected nitrite ppm against the combined meat and water weight. Confirm that this basis and target are appropriate for your exact validated wet-curing method, product label and local limits before use. Do not use this estimate as a substitute for a tested recipe.</p>`}
+function resetCure(which){let ids=which==='dry'?['dryWeight','dryUnit','dryNitrite','drySalt','drySugar','dryPpm']:['wetWeight','wetUnit','wetNitrite','brineType','brinePct','wetSalt','wetSugar','wetPpm'];ids.forEach(id=>{let e=$(id);if(e)e.selectedIndex=0});let out=$(which+'Out');if(out)out.innerHTML=''}
+function calcCureScale(){let a=+$('scaleFrom').value,b=+$('scaleTo').value,g=+$('ingredientGrams').value;if(a<=0||b<=0||g<0){$('out').innerHTML='<div class="result">Enter valid values.</div>';return}$('out').innerHTML=`<div class="result">Scaled ingredient: ${fmt(g*b/a,2)} g<br>Scaling factor: ${fmt(b/a,3)}×</div>`}
+function calcMeatScale(){let a=+$('scaleFrom').value,b=+$('scaleTo').value;if(a<=0||b<=0){$('out').innerHTML='<div class="result">Enter both meat weights.</div>';return}$('out').innerHTML=`<div class="result">Scaling factor: ${fmt(b/a,3)}×</div>`}
+function logProbe(){let n=$('probeName').value||'Probe',p=$('pitTemp').value,m=$('meatTemp').value;if(p===''&&m===''){$('out').innerHTML='<div class="result">Enter at least one temperature.</div>';return}let d=document.createElement('div');d.className='result';d.textContent=new Date().toLocaleString()+' — '+n+' | Smoker: '+(p||'—')+' °C | Internal: '+(m||'—')+' °C';$('out').appendChild(d)}
+function litres(v,u){return u==='US'?v*3.785411784:u==='IMP'?v*4.54609:v}
+function fmt(n,d=2){return Number(n).toFixed(d)}
+function calcABV(){let a=+$('og').value,b=+$('fg').value;if(!a||!b||a<=b){$('out').innerHTML='<div class="result">Enter valid OG and FG values (OG must be higher).</div>';return}$('out').innerHTML=`<div class="result">Estimated ABV: ${fmt((a-b)*131.25,2)}%</div>`}
+function calcRaise(){let v=litres(+$('volume').value,$('volumeUnit').value),a=+$('current').value,b=+$('target').value,h=$('raiseType').value==='honey';if(v<=0||b<=a){$('out').innerHTML='<div class="result">Enter a batch volume and a target ABV higher than the current ABV.</div>';return}let grams=v*(b-a)*16.5/(h?.8:1);$('out').innerHTML=`<div class="result">Approx. ${fmt(grams,0)} g ${h?'honey':'sugar'} total (${fmt(grams/1000,2)} kg)</div><p class="small">Volume normalized to ${fmt(v,2)} L for calculation.</p>`}
+function calcSweet(){let v=litres(+$('volume').value,$('volumeUnit').value),g=+$('sweet').value,typ=$('sweetType').value;if(v<=0||g<0){$('out').innerHTML='<div class="result">Enter a valid volume and sweetness increase.</div>';return}let mass=v*g/(typ==='honey'?.8:1);$('out').innerHTML=`<div class="result">Approx. ${fmt(mass,0)} g ${typ==='honey'?'honey':'sugar'} (${fmt(mass/1000,2)} kg)</div>`}
+function calcScale(){let a=litres(+$('original').value,$('originalUnit').value),b=litres(+$('targetVol').value,$('targetVolUnit').value);if(a<=0||b<=0){$('out').innerHTML='<div class="result">Enter both batch volumes.</div>';return}$('out').innerHTML=`<div class="result">Scaling factor: ${fmt(b/a,3)}×<br>New batch: ${fmt(b,2)} L</div>`}
+function calcPriming(){let v=litres(+$('volume').value,$('volumeUnit').value),c=+$('co2').value,t=+$('temp').value;if(v<=0||c<=0){$('out').innerHTML='<div class="result">Enter valid values.</div>';return}let residual=3.0378-.050062*t+.00026555*t*t;let grams=Math.max(0,c-residual)*4*v;$('out').innerHTML=`<div class="result">Approx. ${fmt(grams,1)} g table sugar</div><p class="small">Approximate only. Verify carbonation targets and bottling safety.</p>`}
+function calcHydro(){let g=+$('gravity').value,t=+$('sampleTemp').value,cal=+$('calTemp').value;if(g<1||!Number.isFinite(t)){$('out').innerHTML='<div class="result">Enter a gravity and sample temperature.</div>';return}let corr=1.00130346-.000134722124*t+.00000204052596*t*t-.00000000232820948*t*t*t;let base=1.00130346-.000134722124*cal+.00000204052596*cal*cal-.00000000232820948*cal*cal*cal;let corrected=1+(g-1)*corr/base;$('out').innerHTML=`<div class="result">Corrected gravity: ${fmt(corrected,3)}</div>`}
+function showRecipes(){renderRecipes();show('recipes')}
+function showBackup(){show('backup')}
+function getRecipes(){try{let a=JSON.parse(localStorage.getItem('smokingStudioRecipes')||'[]');let changed=false;a=a.map(r=>{if(r&&(!r.ingredients&&!r.directions&&!r.source)&&((r.name||'').length>90||(r.description||'').length>180)){let parsed=parseRecipeText([r.name,r.description].filter(Boolean).join(' '),r.name||'Imported recipe');if(parsed.ingredients||parsed.directions||parsed.source){changed=true;return {...r,name:parsed.name||r.name,description:parsed.description||'',ingredients:parsed.ingredients||'',directions:parsed.directions||'',source:parsed.source||''}}}return r});if(changed)localStorage.setItem('smokingStudioRecipes',JSON.stringify(a));return a}catch{return []}}
+function setRecipes(a){localStorage.setItem('smokingStudioRecipes',JSON.stringify(a))}
+let currentRecipePhoto='';
+function updatePhotoPreview(){let host=$('photoPreview');if(!host)return;host.innerHTML='';if(currentRecipePhoto){let img=document.createElement('img');img.src=currentRecipePhoto;img.alt='Recipe picture preview';img.style.cssText='display:block;max-width:100%;max-height:220px;border-radius:12px;margin-top:8px';host.appendChild(img);let remove=document.createElement('button');remove.className='btn secondary';remove.type='button';remove.textContent='Remove picture';remove.onclick=()=>{currentRecipePhoto='';$('rPhotoFile').value='';updatePhotoPreview()};host.appendChild(remove)}else host.textContent='No picture selected.'}
+function saveRecipe(){let name=$('rName').value.trim();if(!name){alert('Please enter a recipe name.');return}let a=getRecipes(),r={id:currentRecipeId||Date.now(),name,type:$('rType').value,description:$('rDesc').value,ingredients:$('rIngredients').value,directions:$('rDirections').value,source:$('rSource').value,photo:currentRecipePhoto};let i=a.findIndex(x=>String(x.id)===String(r.id));if(i>=0)a[i]=r;else a.push(r);setRecipes(a);clearRecipeForm();renderRecipes();renderSectionRecipes(currentSection);$('pdfStatus').textContent='Recipe saved successfully.'}
+function clearRecipeForm(){currentRecipeId=null;currentRecipePhoto='';['rName','rDesc','rIngredients','rDirections','rSource'].forEach(id=>$(id).value='');$('rType').value='Smoking';if($('rPhotoFile'))$('rPhotoFile').value='';$('saveRecipeBtn').textContent='Save Recipe';updatePhotoPreview()}
+function recipeCard(r){let d=document.createElement('div');d.className='recipe';let h=document.createElement('h3');h.textContent=r.name;let meta=document.createElement('div');meta.className='small';meta.textContent=r.type||'Other';d.append(h,meta);if(r.photo){let img=document.createElement('img');img.src=r.photo;img.alt='Photo of '+r.name;img.loading='lazy';img.style.cssText='display:block;width:100%;max-height:260px;object-fit:cover;border-radius:12px;margin:10px 0';d.appendChild(img)}[['Description',r.description],['Ingredients',r.ingredients],['Directions',r.directions],['Source',r.source]].forEach(([label,value])=>{if(value&&String(value).trim()){let sec=document.createElement('div');sec.className='recipe-section';let sh=document.createElement('h4');sh.textContent=label;let body=document.createElement('div');body.className='recipe-content';body.textContent=value;sec.append(sh,body);d.appendChild(sec)}});let actions=document.createElement('div');actions.className='recipe-actions';let edit=document.createElement('button');edit.className='btn secondary';edit.textContent='Edit';edit.onclick=()=>{if(!$('recipes').classList.contains('active')){renderRecipes();show('recipes')}currentRecipeId=r.id;$('rName').value=r.name;$('rType').value=r.type||'Other';$('rDesc').value=r.description||'';$('rIngredients').value=r.ingredients||'';$('rDirections').value=r.directions||'';$('rSource').value=r.source||'';currentRecipePhoto=r.photo||'';$('rPhotoFile').value='';$('saveRecipeBtn').textContent='Update Recipe';updatePhotoPreview();$('recipes').scrollTo({top:0,behavior:'smooth'});$('rName').focus({preventScroll:true})};let del=document.createElement('button');del.className='btn secondary danger';del.textContent='Delete';del.onclick=()=>{if(confirm('Delete this recipe?')){setRecipes(getRecipes().filter(x=>String(x.id)!==String(r.id)));renderRecipes();renderSectionRecipes(currentSection)}};actions.append(edit,del);d.append(actions);return d}
+function renderRecipes(){let a=getRecipes();$('recipeList').innerHTML='';if(!a.length){$('recipeList').innerHTML='<p class="small">No recipes saved yet.</p>';return}a.forEach(r=>$('recipeList').appendChild(recipeCard(r)))}
+function exportBackup(){try{let blob=new Blob([JSON.stringify({app:'The Smoking Studio',version:1,recipes:getRecipes()},null,2)],{type:'application/json'});let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='the-smoking-studio-backup.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);$('backupStatus').textContent='Backup file created. Check your Downloads folder.'}catch(e){$('backupStatus').textContent='Backup could not be created: '+e.message}}
+async function importBackup(){let f=$('backupFile').files[0];if(!f){$('backupStatus').textContent='Choose a backup file first.';return}try{let j=JSON.parse(await f.text());if(!Array.isArray(j.recipes))throw Error('This file does not contain a Studio recipe backup.');if(confirm('Replace the recipes currently saved on this device with the backup?')){setRecipes(j.recipes);renderRecipes();renderSectionRecipes(currentSection);$('backupStatus').textContent='Backup restored successfully ('+j.recipes.length+' recipes).'}}catch(e){$('backupStatus').textContent='Could not restore: '+e.message}}
+function parseRecipeText(text,filename){
+ let clean=String(text||'').replace(/\r/g,'').replace(/[ \t]+/g,' ').replace(/\n{2,}/g,'\n').trim();
+ const markers=[
+  {key:'description',re:/(?:^|\s)(?:description|overview)\s*:?\s*/ig},
+  {key:'ingredients',re:/(?:^|\s)(?:ingredients|what you need|bill of materials)\s*:?\s*/ig},
+  {key:'directions',re:/(?:^|\s)(?:directions|instructions|method|procedure|steps)\s*:?\s*/ig},
+  {key:'source',re:/(?:^|\s)(?:source|reference|website)\s*:?\s*/ig}
+ ];
+ let found=[];
+ markers.forEach(m=>{let match;while((match=m.re.exec(clean))!==null){found.push({key:m.key,start:match.index,end:m.re.lastIndex,labelStart:match.index+(match[0].startsWith(' ')?1:0)});if(m.re.lastIndex===match.index)m.re.lastIndex++}});
+ found.sort((a,b)=>a.start-b.start);
+ // Use the first occurrence of each section heading, in document order.
+ let unique=[],seen=new Set();
+ found.forEach(x=>{if(!seen.has(x.key)){seen.add(x.key);unique.push(x)}});
+ let first=unique.length?unique[0].labelStart:-1;
+ let titlePart=(first>=0?clean.slice(0,first):clean).trim();
+ let name=(titlePart.split(/\n/)[0]||filename.replace(/\.[^.]+$/,'')).trim();
+ // Strip common app-export metadata from the title/description boundary.
+ name=name.replace(/\s+(?:My Recipe Book|Brewing)\s*[·|•].*$/i,'').trim()||filename.replace(/\.[^.]+$/,'');
+ let result={name,description:'',ingredients:'',directions:'',source:''};
+ if(unique.length){
+   unique.forEach((m,i)=>{
+     let next=unique[i+1];
+     let value=clean.slice(m.end,next?next.start:clean.length).trim();
+     // Remove common export labels that are not recipe prose.
+     value=value.replace(/^(?:My Recipe Book\s*[·|•]\s*Brewing\s*)/i,'').trim();
+     if(!result[m.key]) result[m.key]=value;
+     else result[m.key]+='\n'+value;
+   });
+   // If the text before the first section heading contains meaningful prose,
+   // use it as the description only when no explicit description was found.
+   if(!result.description&&titlePart.length>name.length) result.description=titlePart.slice(name.length).trim();
+ }else{
+   result.description=clean.slice(name.length).trim();
+ }
+ return result;
+}
+$('rPhotoFile').addEventListener('change',async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(!file.type.startsWith('image/')){alert('Please choose an image file.');e.target.value='';return}try{const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Could not read image'));reader.readAsDataURL(file)});const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error('Could not open image'));image.src=data});const max=1200,scale=Math.min(1,max/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);currentRecipePhoto=canvas.toDataURL('image/jpeg',0.82);updatePhotoPreview()}catch(err){alert('Could not add this picture: '+err.message)}});
+$('recipeFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;$('pdfStatus').textContent='Reading '+f.name+'…';try{let text='';if(f.name.toLowerCase().endsWith('.json')){let j=JSON.parse(await f.text());let r=j.recipe||j;if(r.name){$('rName').value=r.name;$('rType').value=r.type||'Smoking';$('rDesc').value=r.description||'';$('rIngredients').value=r.ingredients||'';$('rDirections').value=r.directions||'';$('rSource').value=r.source||'';$('pdfStatus').textContent='Recipe loaded. Review the fields, then tap Save Recipe.';return}throw Error('JSON recipe did not contain a recipe name.')}else if(f.name.toLowerCase().endsWith('.pdf')){if(!window.pdfjsLib){await loadPdfJs()}let buf=await f.arrayBuffer(),pdf=await pdfjsLib.getDocument({data:buf}).promise,parts=[];for(let n=1;n<=pdf.numPages;n++){let page=await pdf.getPage(n),c=await page.getTextContent();parts.push(c.items.map(x=>x.str).join(' '))}text=parts.join('\n')}else if(f.name.toLowerCase().endsWith('.csv')){text=await f.text();let rows=text.split(/\r?\n/);let vals=rows.map(x=>x.split(','));let obj={};vals.forEach(row=>{if(row.length>1)obj[row[0].trim().toLowerCase()]=row.slice(1).join(',').trim()});$('rName').value=obj.name||f.name;$('rType').value=obj.type||'Smoking';$('rDesc').value=obj.description||'';$('rIngredients').value=obj.ingredients||'';$('rDirections').value=obj.directions||'';$('rSource').value=obj.source||'';$('pdfStatus').textContent='CSV loaded. Review the fields, then tap Save Recipe.';return}else{text=await f.text()}let r=parseRecipeText(text,f.name);$('rName').value=r.name;$('rDesc').value=r.description;$('rIngredients').value=r.ingredients;$('rDirections').value=r.directions;$('rSource').value=r.source;$('pdfStatus').textContent='Imported text for review. Check the sections and save the recipe.'}catch(err){$('pdfStatus').textContent='Import could not be completed: '+err.message+'. Try a text-based PDF or paste the recipe manually.'}});
+updatePhotoPreview();
+function loadPdfJs(){return new Promise((resolve,reject)=>{let s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';resolve()};s.onerror=()=>reject(Error('PDF reader could not load. Connect to the internet and try again.'));document.head.appendChild(s)})}
+</script>
+
+<script id="studioZoomScript">
+(()=>{
+ const KEY='smokingStudioZoom';
+ let level=Number(localStorage.getItem(KEY)||'100');
+ if(!Number.isFinite(level)) level=100;
+ level=Math.max(80,Math.min(150,level));
+ const dock=document.createElement('div');dock.id='studioZoomControls';dock.setAttribute('aria-label','Page zoom controls');
+ dock.innerHTML='<button type="button" aria-label="Zoom out" title="Zoom out">−</button><span id="studioZoomValue" aria-live="polite"></span><button type="button" aria-label="Zoom in" title="Zoom in">+</button><button type="button" aria-label="Reset zoom" title="Reset zoom" style="font-size:14px">100%</button>';
+ function apply(){document.documentElement.style.zoom=(level/100);dock.querySelector('#studioZoomValue').textContent=level+'%';localStorage.setItem(KEY,String(level));}
+ const buttons=dock.querySelectorAll('button');
+ buttons[0].addEventListener('click',()=>{level=Math.max(80,level-10);apply()});
+ buttons[1].addEventListener('click',()=>{level=Math.min(150,level+10);apply()});
+ buttons[2].addEventListener('click',()=>{level=100;apply()});
+ function place(){const h=document.querySelector('body > header');if(h){h.style.display='flex';h.style.alignItems='center';h.style.justifyContent='center';h.style.gap='10px';h.style.flexWrap='wrap';dock.style.margin='0';h.appendChild(dock)}else document.body.appendChild(dock)}
+ document.addEventListener('DOMContentLoaded',place);
+ if(document.readyState!=='loading') place();
+ apply();
+})();
+</script>
+</body></html>

@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#171513">
+<link rel="manifest" href="./manifest.webmanifest">
+
 <title>The Brewing Studio</title>
 <style>
 :root{color-scheme:dark;--bg:#171513;--panel:#24201c;--panel2:#2d2721;--gold:#d6a84b;--gold2:#f0c66e;--text:#f6f0e7;--muted:#b9ad9d;--line:#4a3d2c;--red:#d97966}
@@ -250,4 +252,50 @@ function loadPdfJs(){return new Promise((resolve,reject)=>{let s=document.create
  });
 })();
 </script>
+
+<dialog id="studioInstallWelcome" aria-labelledby="studioInstallTitle" style="width:min(440px,calc(100vw - 28px));max-width:440px;padding:0;border:1px solid #c9a45b;border-radius:18px;background:#211d17;color:#f7f0df;box-shadow:0 18px 55px #000b">
+ <div style="padding:22px 20px 8px;text-align:center">
+  <div aria-hidden="true" style="font-size:48px;line-height:1.2">🍺</div>
+  <h2 id="studioInstallTitle" style="margin:8px 0;color:#f0c66e;font-size:1.45rem">Install The Brewing Studio</h2>
+  <div style="color:#d5c6a7">Your studio, ready whenever you need it.</div>
+ </div>
+ <div style="padding:8px 20px 20px">
+  <p style="line-height:1.5">Add The Brewing Studio to your phone, tablet, or computer for quick access from your home screen or apps list.</p>
+  <button type="button" id="studioInstallAction" style="width:100%;padding:12px;border:0;border-radius:10px;background:#c9a45b;color:#211d17;font-weight:800">⬇ Install The Brewing Studio</button>
+  <div id="studioInstallInstructions" hidden style="margin-top:12px;padding:12px;border:1px solid #574526;border-radius:10px;color:#eee1c6;line-height:1.5"></div>
+  <button type="button" id="studioInstallLater" style="display:block;margin:12px auto 0;padding:9px 16px;border:1px solid #9c865b;border-radius:9px;background:#332d24;color:#f7f0df">Maybe later</button>
+ </div>
+</dialog>
+<script id="studioInstallWelcomeScript">
+(()=>{
+ const dialog=document.getElementById("studioInstallWelcome");
+ const action=document.getElementById("studioInstallAction");
+ const later=document.getElementById("studioInstallLater");
+ const instructions=document.getElementById("studioInstallInstructions");
+ const key="brewingStudio_installInviteSeen_v1";
+ let installPrompt=null;
+ let installed=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+ window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();installPrompt=event;});
+ window.addEventListener("appinstalled",()=>{installed=true;installPrompt=null;if(dialog.open)dialog.close();try{localStorage.setItem(key,"installed")}catch(e){}});
+ function openInvite(){
+  if(installed||!dialog||dialog.open)return;
+  try{if(localStorage.getItem(key))return}catch(e){}
+  dialog.showModal();
+ }
+ window.addEventListener("load",()=>setTimeout(openInvite,900));
+ later.addEventListener("click",()=>{try{localStorage.setItem(key,"later")}catch(e){}dialog.close()});
+ action.addEventListener("click",async()=>{
+  if(installPrompt){
+   const promptEvent=installPrompt;installPrompt=null;
+   try{await promptEvent.prompt();const choice=await promptEvent.userChoice;if(choice&&choice.outcome==="accepted"){installed=true;try{localStorage.setItem(key,"installed")}catch(e){}dialog.close()}else{instructions.hidden=false;instructions.textContent="No problem. You can install it later from your browser menu using “Install app” or “Add to Home screen”.";}}
+   catch(e){instructions.hidden=false;instructions.textContent="To install, open your browser menu and choose “Install app” or “Add to Home screen”.";}
+   return;
+  }
+  instructions.hidden=false;
+  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  instructions.textContent=isIOS?"On your iPhone or iPad, tap the Share button in Safari, then choose “Add to Home Screen”.":"Open your browser menu (⋮ on Chrome) and choose “Install app” or “Add to Home screen”. If that option is not shown, this browser may not support app installation.";
+ });
+})();
+</script>
+
 </body></html>

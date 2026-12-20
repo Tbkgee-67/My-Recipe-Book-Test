@@ -1,5 +1,7 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171513"><title>The Kitchen Studio</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171513">
+<link rel="manifest" href="./manifest.webmanifest">
+<title>The Kitchen Studio</title>
 <style>
 :root{--bg:#171513;--panel:#24211d;--panel2:#302a24;--gold:#d6a64b;--gold2:#f0c66e;--text:#f5f0e7;--muted:#b8afa1;--line:#514638;--danger:#d77b6d;--scale:1}*{box-sizing:border-box}html{font-size:calc(16px * var(--scale))}body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.5 system-ui,-apple-system,Segoe UI,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}.app{max-width:900px;margin:auto;padding:0 14px 42px}.top{position:relative;padding:15px 0 13px;border-bottom:1px solid var(--line);margin-bottom:18px}.brandrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-right:145px}.brand{font-family:Georgia,serif;font-size:1.6rem;color:var(--gold2);font-weight:700;letter-spacing:.2px}.zoom{position:absolute;right:0;top:12px;display:flex;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--line);padding:3px 5px;border-radius:9px}.zoom button{border:0;background:transparent;color:var(--gold2);font-weight:700;padding:1px 7px}.zoom span{font-size:.72rem;color:var(--muted);min-width:34px;text-align:center}.subtitle{color:var(--muted);font-size:.83rem;margin-top:2px}.screen{display:none}.screen.active{display:block}.hero{padding:20px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,#30271c,#211e1a 70%);margin-bottom:15px}.hero h1{font:700 1.75rem Georgia,serif;color:var(--gold2);margin:0 0 5px}.hero p{margin:0;color:var(--muted)}.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile{min-height:120px;text-align:left;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel);color:var(--text)}.tile:active,.action:active{transform:scale(.99)}.tile .emoji{font-size:1.7rem;display:block;margin-bottom:7px}.tile strong{display:block;color:var(--gold2);font:700 1.2rem Georgia,serif}.tile small{color:var(--muted)}.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:5px 0 12px}.sectionhead h2{font:700 1.45rem Georgia,serif;color:var(--gold2);margin:0}.back{border:1px solid var(--line);background:var(--panel);color:var(--gold2);border-radius:9px;padding:7px 12px}.actions{display:flex;gap:8px;flex-wrap:wrap}.action{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;padding:9px 12px}.action.primary{background:#77551f;border-color:#a77a30;color:#fff4d8}.action.danger{color:#ffb5a9}.search{width:100%;border:1px solid var(--line);background:#201d19;color:var(--text);border-radius:10px;padding:11px 12px;margin:0 0 11px}.chips{display:flex;gap:7px;overflow:auto;padding:2px 0 12px}.chip{white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:6px 11px;color:var(--muted);background:var(--panel)}.chip.active{background:#725321;color:#fff;border-color:var(--gold)}.recipe-list{display:grid;gap:9px}.recipe{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;width:100%;border:1px solid var(--line);border-radius:12px;padding:13px;background:var(--panel);color:var(--text)}.recipe strong{font-weight:650}.recipe small{display:block;color:var(--muted);margin-top:2px}.recipe .chev{color:var(--gold2);font-size:1.3rem}.detail{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:17px}.detail h2{font:700 1.55rem Georgia,serif;color:var(--gold2);margin:0 0 8px}.detail h3{font:700 1.12rem Georgia,serif;color:var(--gold2);border-bottom:1px solid var(--line);padding-bottom:5px;margin:20px 0 8px}.detail p{white-space:pre-wrap;color:#e8e0d4}.detail .bodytext{white-space:pre-wrap}.muted{color:var(--muted)}.tool{border:1px solid var(--line);background:var(--panel);border-radius:13px;padding:14px;margin-bottom:10px}.toolhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.toolhead strong{color:var(--gold2);font-size:1.16rem;font-weight:800;line-height:1.25}.move button{border:1px solid var(--line);background:var(--panel2);color:var(--gold2);border-radius:7px;padding:3px 9px;margin-left:4px}.field{display:grid;gap:5px;margin:10px 0}.field label{font-size:.86rem;color:var(--muted)}.field input,.field textarea,.field select{width:100%;background:#171513;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px}.field textarea{min-height:100px;resize:vertical}.result{border:1px dashed var(--gold);border-radius:10px;padding:12px;color:var(--gold2);margin-top:10px;white-space:pre-wrap}.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}.empty{padding:25px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}.foot{color:#8f8679;text-align:center;font-size:.72rem;margin-top:24px}@media(max-width:520px){.brandrow{padding-right:140px}.zoom{top:10px}.tiles{gap:9px}.tile{padding:13px;min-height:110px}.brand{font-size:1.4rem}.detail{padding:13px}}
 .tool-open{font-size:.78rem;padding:5px 10px;border-radius:8px;line-height:1.2;min-height:30px}
@@ -85,4 +87,50 @@ window.addEventListener('popstate',e=>{const st=e.state;if(st&&st.kitchenStudio)
  });
 })();
 </script>
+
+<dialog id="studioInstallWelcome" aria-labelledby="studioInstallTitle" style="width:min(440px,calc(100vw - 28px));max-width:440px;padding:0;border:1px solid #c9a45b;border-radius:18px;background:#211d17;color:#f7f0df;box-shadow:0 18px 55px #000b">
+ <div style="padding:22px 20px 8px;text-align:center">
+  <div aria-hidden="true" style="font-size:48px;line-height:1.2">🍳</div>
+  <h2 id="studioInstallTitle" style="margin:8px 0;color:#f0c66e;font-size:1.45rem">Install The Kitchen Studio</h2>
+  <div style="color:#d5c6a7">Your studio, ready whenever you need it.</div>
+ </div>
+ <div style="padding:8px 20px 20px">
+  <p style="line-height:1.5">Add The Kitchen Studio to your phone, tablet, or computer for quick access from your home screen or apps list.</p>
+  <button type="button" id="studioInstallAction" style="width:100%;padding:12px;border:0;border-radius:10px;background:#c9a45b;color:#211d17;font-weight:800">⬇ Install The Kitchen Studio</button>
+  <div id="studioInstallInstructions" hidden style="margin-top:12px;padding:12px;border:1px solid #574526;border-radius:10px;color:#eee1c6;line-height:1.5"></div>
+  <button type="button" id="studioInstallLater" style="display:block;margin:12px auto 0;padding:9px 16px;border:1px solid #9c865b;border-radius:9px;background:#332d24;color:#f7f0df">Maybe later</button>
+ </div>
+</dialog>
+<script id="studioInstallWelcomeScript">
+(()=>{
+ const dialog=document.getElementById("studioInstallWelcome");
+ const action=document.getElementById("studioInstallAction");
+ const later=document.getElementById("studioInstallLater");
+ const instructions=document.getElementById("studioInstallInstructions");
+ const key="kitchenStudio_installInviteSeen_v1";
+ let installPrompt=null;
+ let installed=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+ window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();installPrompt=event;});
+ window.addEventListener("appinstalled",()=>{installed=true;installPrompt=null;if(dialog.open)dialog.close();try{localStorage.setItem(key,"installed")}catch(e){}});
+ function openInvite(){
+  if(installed||!dialog||dialog.open)return;
+  try{if(localStorage.getItem(key))return}catch(e){}
+  dialog.showModal();
+ }
+ window.addEventListener("load",()=>setTimeout(openInvite,900));
+ later.addEventListener("click",()=>{try{localStorage.setItem(key,"later")}catch(e){}dialog.close()});
+ action.addEventListener("click",async()=>{
+  if(installPrompt){
+   const promptEvent=installPrompt;installPrompt=null;
+   try{await promptEvent.prompt();const choice=await promptEvent.userChoice;if(choice&&choice.outcome==="accepted"){installed=true;try{localStorage.setItem(key,"installed")}catch(e){}dialog.close()}else{instructions.hidden=false;instructions.textContent="No problem. You can install it later from your browser menu using “Install app” or “Add to Home screen”.";}}
+   catch(e){instructions.hidden=false;instructions.textContent="To install, open your browser menu and choose “Install app” or “Add to Home screen”.";}
+   return;
+  }
+  instructions.hidden=false;
+  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  instructions.textContent=isIOS?"On your iPhone or iPad, tap the Share button in Safari, then choose “Add to Home Screen”.":"Open your browser menu (⋮ on Chrome) and choose “Install app” or “Add to Home screen”. If that option is not shown, this browser may not support app installation.";
+ });
+})();
+</script>
+
 </body></html>

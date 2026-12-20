@@ -49,4 +49,39 @@ function download(name,data){const blob=new Blob([data],{type:'application/json;
 async function restoreBackup(e){const input=e&&e.target?e.target:document.getElementById('backupInput');const f=input&&input.files&&input.files[0];const status=document.getElementById('backupStatus');if(!f){status.textContent='Choose a JSON backup file first.';return}try{const raw=await f.text();const x=JSON.parse(raw);const incoming=Array.isArray(x)?x:x&&x.recipes;if(!Array.isArray(incoming))throw Error('The selected file does not contain a recipes list.');const normalized=incoming.map(r=>({...r,section:(r.section==='Meals'||r.section==='Cooking')?'Cooking':(r.section||'Cooking')})).filter(r=>['Baking','Cooking'].includes(r.section));if(!normalized.length)throw Error('No Baking or Cooking recipes were found in that backup.');if(!confirm('Replace this app’s current recipes with '+normalized.length+' Baking and Cooking recipes from the selected backup?'))return;recipes=normalized;persist();if(x&&Array.isArray(x.toolOrder)){const valid=x.toolOrder.filter(n=>tools.some(t=>t[0]===n));if(valid.length)localStorage.setItem(ORDER,JSON.stringify([...valid,...tools.map(t=>t[0]).filter(n=>!valid.includes(n))]))}if(x&&x.zoom){const z=Math.min(1.5,Math.max(.8,Number(x.zoom)||1));localStorage.setItem(ZOOM,String(z));document.documentElement.style.setProperty('--scale',z);document.getElementById('zoomLabel').textContent=Math.round(z*100)+'%'}status.textContent='Successfully restored '+recipes.length+' recipes.';updateCounts();if(document.getElementById('list').classList.contains('active'))renderList()}catch(err){status.textContent='Restore failed: '+err.message}finally{if(input)input.value=''}}
 function zoom(delta,reset=false){let z=reset?1:Math.min(1.5,Math.max(.8,(parseFloat(localStorage.getItem(ZOOM))||1)+delta));localStorage.setItem(ZOOM,z);document.documentElement.style.setProperty('--scale',z);document.getElementById('zoomLabel').textContent=Math.round(z*100)+'%'}
 window.addEventListener('popstate',e=>{const st=e.state;if(st&&st.kitchenStudio){if(st.section)currentSection=st.section;show(st.screen||'home',false)}else show('home',false)});try{history.replaceState({kitchenStudio:true,screen:'home',section:currentSection},'','#home')}catch(e){};updateCounts();renderTools();let savedZoom=parseFloat(localStorage.getItem(ZOOM))||1;savedZoom=Math.min(1.5,Math.max(.8,savedZoom));document.documentElement.style.setProperty('--scale',savedZoom);document.getElementById('zoomLabel').textContent=Math.round(savedZoom*100)+'%';
-</script></body></html>
+</script><footer style="margin:28px auto 12px;padding:14px 10px;text-align:center;color:#b9aa8b;font-size:12px;border-top:1px solid rgba(201,164,91,.25)">Copyright © 2026 Tbkgee – My Recipe Book. All rights reserved.</footer>
+<div id="kitchenStudioUpdateNotice" role="status" aria-live="polite" style="display:none;position:fixed;z-index:99999;left:50%;bottom:18px;transform:translateX(-50%);width:min(440px,calc(100vw - 28px));box-sizing:border-box;padding:16px;border:1px solid #c9a45b;border-radius:14px;background:#211d17;color:#f7f0df;box-shadow:0 8px 30px #0009;font:14px/1.45 system-ui,sans-serif">
+ <strong>The Kitchen Studio Update Available</strong>
+ <p style="margin:8px 0 12px">A newer version is ready. Your saved recipes will stay on this device. Update now or choose Later.</p>
+ <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" id="kitchenStudioLater" style="padding:9px 14px;border:1px solid #9c865b;border-radius:8px;background:#332d24;color:#f7f0df">Later</button><button type="button" id="kitchenStudioNow" style="padding:9px 14px;border:0;border-radius:8px;background:#c9a45b;color:#211d17;font-weight:700">Update Now</button></div>
+</div>
+<script>
+(() => {
+ if (!("serviceWorker" in navigator)) return;
+ const notice=document.getElementById("kitchenStudioUpdateNotice");
+ const later=document.getElementById("kitchenStudioLater");
+ const now=document.getElementById("kitchenStudioNow");
+ const laterKey="kitchenStudio_serviceWorkerUpdateLater_v1";
+ let registration=null;
+ const show=()=>{let postponed=false;try{postponed=localStorage.getItem(laterKey)==="yes"}catch(e){}if(notice&&registration&&registration.waiting&&!postponed)notice.style.display="block"};
+ window.addEventListener("load",async()=>{
+  try{
+   registration=await navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"});
+   show();
+   registration.addEventListener("updatefound",()=>{
+    try{localStorage.removeItem(laterKey)}catch(e){}
+    const installing=registration.installing;
+    if(installing)installing.addEventListener("statechange",()=>{if(installing.state==="installed"&&navigator.serviceWorker.controller)show()});
+   });
+   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")registration.update().catch(()=>{})});
+  }catch(e){console.warn("The Kitchen Studio update check failed:",e)}
+ });
+ if(later)later.addEventListener("click",()=>{try{localStorage.setItem(laterKey,"yes")}catch(e){}if(notice)notice.style.display="none"});
+ if(now)now.addEventListener("click",()=>{
+  if(!registration||!registration.waiting)return;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>window.location.reload(),{once:true});
+  registration.waiting.postMessage({type:"SKIP_WAITING"});
+ });
+})();
+</script>
+</body></html>

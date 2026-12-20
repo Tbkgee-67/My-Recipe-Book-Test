@@ -15,6 +15,7 @@
  const nativeLength=Object.getOwnPropertyDescriptor(proto,'length').get;
  const rawGet=(key)=>nativeGet.call(store,key),rawSet=(key,value)=>nativeSet.call(store,key,String(value));
  window.__MRB_RAW_HANDOFF_SET__=value=>rawSet('tbk_public_recipe_handoff_v1',value);
+ window.__MRB_RAW_HANDOFF_GET__=()=>rawGet('tbk_public_recipe_handoff_v1');
  const publicHandoff=rawGet('tbk_public_recipe_handoff_v1');
  if(publicHandoff){rawSet(PREFIX+'tbk_public_recipe_handoff_v1',publicHandoff);nativeRemove.call(store,'tbk_public_recipe_handoff_v1');}
  const sourcePrefixes=['__mrb_sourdough_studio_test__::','__mrb_test__::',''];
@@ -1568,7 +1569,41 @@ const getGoogleClientId=()=>GOOGLE_OAUTH_CLIENT_ID;
 const DRIVE_SCOPE='https://www.googleapis.com/auth/drive.file';
 let driveToken='',driveTokenClient=null;
 function driveSay(message,err=false){const el=$('driveStatus');if(el){el.textContent=message;el.style.color=err?'#a63e32':''}}
-function receivePublicRecipeHandoff(){const key='tbk_public_recipe_handoff_v1',raw=localStorage.getItem(key);if(!raw)return;localStorage.removeItem(key);let incoming;try{incoming=JSON.parse(raw)}catch(e){say('The recipe transfer could not be read.',true);return;}const sections=['Meals','Baking','Sourdough','Smoking / Curing','Brewing'],slugs={Meals:'meals',Baking:'baking',Sourdough:'sourdough','Smoking / Curing':'smoking',Brewing:'brewing'};let destination=sections.includes(incoming.section)?incoming.section:window.__MRB_APP_SECTION__;if(destination!==window.__MRB_APP_SECTION__){const chosen=prompt('This recipe is best suited to '+destination+'. Enter a different destination if needed: Meals, Baking, Sourdough, Smoking / Curing, or Brewing.',destination);if(chosen===null)return;const match=sections.find(x=>x.toLowerCase()===chosen.trim().toLowerCase());if(!match){say('Destination not recognized. The recipe was not added.',true);return;}destination=match;}if(destination!==window.__MRB_APP_SECTION__){try{window.__MRB_RAW_HANDOFF_SET__(JSON.stringify({...incoming,section:destination}));location.href='../'+slugs[destination]+'/';}catch(e){say('Could not open the selected studio.',true);}return;}const recipe=norm({...incoming,section:destination});const duplicate=recipes.find(x=>String(x.id)===String(recipe.id)||(x.title.trim().toLowerCase()===recipe.title.trim().toLowerCase()&&x.ingredients.trim()===recipe.ingredients.trim()));if(duplicate){say('“'+recipe.title+'” is already in this studio. No duplicate was added.');return;}recipes.push(recipe);currentSection=destination;recipe.categories.forEach(c=>{if(!cats.includes(c))cats.push(c);if(!getSectionCustomCategories(destination).includes(c))markSectionCustomCategory(c)});if(!save()){recipes.pop();return;}if(recipe.photo){storeRecipePhoto(String(recipe.id),recipe.photo).then(()=>{render()}).catch(()=>say('Recipe added, but its photo could not be saved.',true));}render();say('“'+recipe.title+'” was added to '+destination+'.');}
+function receivePublicRecipeHandoff(){
+ const key='tbk_public_recipe_handoff_v1';
+ let raw=localStorage.getItem(key);
+ if(!raw&&typeof window.__MRB_RAW_HANDOFF_GET__==='function')raw=window.__MRB_RAW_HANDOFF_GET__();
+ if(!raw)return;
+ localStorage.removeItem(key);
+ if(typeof window.__MRB_RAW_HANDOFF_SET__==='function')window.__MRB_RAW_HANDOFF_SET__('');
+ let incoming;
+ try{incoming=JSON.parse(raw)}catch(e){say('The recipe transfer could not be read. Please send it again.',true);return;}
+ const sections=['Meals','Baking','Sourdough','Smoking / Curing','Brewing'];
+ const slugs={Meals:'meals',Baking:'baking',Sourdough:'sourdough', 'Smoking / Curing':'smoking',Brewing:'brewing'};
+ let destination=sections.includes(incoming.section)?incoming.section:window.__MRB_APP_SECTION__;
+ if(destination!==window.__MRB_APP_SECTION__){
+  const chosen=prompt('This recipe is best suited to '+destination+'. Enter a different destination if needed: Meals, Baking, Sourdough, Smoking / Curing, or Brewing.',destination);
+  if(chosen===null)return;
+  const match=sections.find(x=>x.toLowerCase()===chosen.trim().toLowerCase());
+  if(!match){say('Destination not recognized. The recipe was not added. Please send it again.',true);return;}
+  destination=match;
+ }
+ if(destination!==window.__MRB_APP_SECTION__){
+  try{window.__MRB_RAW_HANDOFF_SET__(JSON.stringify({...incoming,section:destination}));location.href='../'+slugs[destination]+'/';}
+  catch(e){say('Could not open the selected studio. Please send the recipe again.',true);}
+  return;
+ }
+ const recipe=norm({...incoming,id:id(),section:destination});
+ const duplicate=recipes.find(x=>x.title.trim().toLowerCase()===recipe.title.trim().toLowerCase()&&x.ingredients.trim()===recipe.ingredients.trim());
+ if(duplicate){say('“'+recipe.title+'” is already in this studio.');return;}
+ recipes.push(recipe);
+ currentSection=destination;
+ recipe.categories.forEach(c=>{if(!cats.includes(c))cats.push(c);if(!getSectionCustomCategories(destination).includes(c))markSectionCustomCategory(c)});
+ if(!save()){recipes.pop();say('The recipe could not be saved. Please try again.',true);return;}
+ render();
+ say('“'+recipe.title+'” was added to '+destination+'.');
+ if(recipe.photo)storeRecipePhoto(String(recipe.id),recipe.photo).then(()=>render()).catch(()=>say('Recipe added, but its photo could not be saved.',true));
+}
 function initDriveAuth(){return new Promise((resolve,reject)=>{let tries=0;const wait=()=>{if(window.google?.accounts?.oauth2){try{driveTokenClient=google.accounts.oauth2.initTokenClient({client_id:getGoogleClientId(),scope:DRIVE_SCOPE,callback:resp=>{if(resp?.error){driveToken='';driveSay('Google authorization failed: '+resp.error+'. Tap Connect Google Drive to try again.',true);return}driveToken=resp.access_token||'';driveSay(driveToken?'Google Drive connected for this session.':'No access token received.',!driveToken);if(driveToken&&localStorage.getItem('myRecipeBook_drive_auto_sync_v1'))setTimeout(()=>syncDriveNow(false),300)}});resolve();}catch(e){reject(e)}return}if(++tries>40){reject(new Error('Google sign-in did not load. Check your internet connection and reload the page.'));return}setTimeout(wait,250)};wait()})}
 async function connectDrive(){driveSay('Connecting to Google Drive…');try{await initDriveAuth();driveSay('Google sign-in is ready. Waiting for your authorization…');driveTokenClient.requestAccessToken({prompt:''})}catch(e){driveSay(e.message||'Could not start Google authorization.',true)}}
 async function driveApi(path,options={}){if(!driveToken)throw new Error('Tap Connect Google Drive first.');const r=await fetch('https://www.googleapis.com/drive/v3'+path,{...options,headers:{Authorization:'Bearer '+driveToken,...(options.headers||{})}});if(!r.ok)throw new Error('Google Drive request failed ('+r.status+'): '+(await r.text()).slice(0,180));return r.status===204?null:r.json()}

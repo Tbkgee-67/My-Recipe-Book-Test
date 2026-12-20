@@ -215,4 +215,39 @@ function loadPdfJs(){return new Promise((resolve,reject)=>{let s=document.create
  apply();
 })();
 </script>
+<footer style="margin:28px auto 12px;padding:14px 10px;text-align:center;color:#b9aa8b;font-size:12px;border-top:1px solid rgba(201,164,91,.25)">Copyright © 2026 Tbkgee – My Recipe Book. All rights reserved.</footer>
+<div id="brewingStudioUpdateNotice" role="status" aria-live="polite" style="display:none;position:fixed;z-index:99999;left:50%;bottom:18px;transform:translateX(-50%);width:min(440px,calc(100vw - 28px));box-sizing:border-box;padding:16px;border:1px solid #c9a45b;border-radius:14px;background:#211d17;color:#f7f0df;box-shadow:0 8px 30px #0009;font:14px/1.45 system-ui,sans-serif">
+ <strong>The Brewing Studio Update Available</strong>
+ <p style="margin:8px 0 12px">A newer version is ready. Your saved recipes will stay on this device. Update now or choose Later.</p>
+ <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" id="brewingStudioLater" style="padding:9px 14px;border:1px solid #9c865b;border-radius:8px;background:#332d24;color:#f7f0df">Later</button><button type="button" id="brewingStudioNow" style="padding:9px 14px;border:0;border-radius:8px;background:#c9a45b;color:#211d17;font-weight:700">Update Now</button></div>
+</div>
+<script>
+(() => {
+ if (!("serviceWorker" in navigator)) return;
+ const notice=document.getElementById("brewingStudioUpdateNotice");
+ const later=document.getElementById("brewingStudioLater");
+ const now=document.getElementById("brewingStudioNow");
+ const laterKey="brewingStudio_serviceWorkerUpdateLater_v1";
+ let registration=null;
+ const show=()=>{let postponed=false;try{postponed=localStorage.getItem(laterKey)==="yes"}catch(e){}if(notice&&registration&&registration.waiting&&!postponed)notice.style.display="block"};
+ window.addEventListener("load",async()=>{
+  try{
+   registration=await navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"});
+   show();
+   registration.addEventListener("updatefound",()=>{
+    try{localStorage.removeItem(laterKey)}catch(e){}
+    const installing=registration.installing;
+    if(installing)installing.addEventListener("statechange",()=>{if(installing.state==="installed"&&navigator.serviceWorker.controller)show()});
+   });
+   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")registration.update().catch(()=>{})});
+  }catch(e){console.warn("The Brewing Studio update check failed:",e)}
+ });
+ if(later)later.addEventListener("click",()=>{try{localStorage.setItem(laterKey,"yes")}catch(e){}if(notice)notice.style.display="none"});
+ if(now)now.addEventListener("click",()=>{
+  if(!registration||!registration.waiting)return;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>window.location.reload(),{once:true});
+  registration.waiting.postMessage({type:"SKIP_WAITING"});
+ });
+})();
+</script>
 </body></html>

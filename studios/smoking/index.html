@@ -325,7 +325,7 @@ function loadPdfJs(){return new Promise((resolve,reject)=>{let s=document.create
  if(!Number.isFinite(level)) level=100;
  level=Math.max(80,Math.min(150,level));
  const dock=document.createElement('div');dock.id='studioZoomControls';dock.setAttribute('aria-label','Page zoom controls');
- dock.innerHTML='<button type="button" aria-label="Zoom out" title="Zoom out">−</button><span id="studioZoomValue" aria-live="polite"></span><button type="button" aria-label="Zoom in" title="Zoom in">+</button><button type="button" aria-label="Reset zoom" title="Reset zoom" style="font-size:14px">100%</button>';
+ dock.innerHTML='<button type="button" aria-label="Zoom out" title="Zoom out">−</button><span id="studioZoomValue" aria-live="polite"></span><button type="button" aria-label="Zoom in" title="Zoom in">+</button>';
  function apply(){document.documentElement.style.zoom=(level/100);dock.querySelector('#studioZoomValue').textContent=level+'%';localStorage.setItem(KEY,String(level));}
  const buttons=dock.querySelectorAll('button');
  buttons[0].addEventListener('click',()=>{level=Math.max(80,level-10);apply()});

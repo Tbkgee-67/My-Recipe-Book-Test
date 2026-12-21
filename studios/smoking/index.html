@@ -71,9 +71,7 @@
 </main>
 <script>
 const tools=[
- 'Dry Cure Calculator',
- 'Wet Cure / Brine Calculator',
- 'Equilibrium Cure Calculator',
+ 'Equilibrium Cure Calculators',
  'Salt & Cure Scaling',
  'Meat Weight Scaling',
  'Smoking Temperature & Time Guide',
@@ -106,7 +104,8 @@ function openTool(t,category=currentSection){currentSection=category;$('toolTitl
 function unitOptions(){return '<option value="L">Litres (L)</option><option value="US">US gallons (US gal)</option><option value="IMP">Imperial gallons (Imp gal)</option>'}
 function volumeField(label,id='volume'){return `<label>${label}</label><div class="grid2"><input id="${id}" type="number" min="0" step="any" placeholder="Enter volume"><select id="${id}Unit">${unitOptions()}</select></div>`}
 function toolMarkup(t,s){
- if(t==='Dry Cure Calculator')return `<div class="panel cure-panel"><h3>EQ Dry Cure Calculator</h3><p>Calculate the curing salt, additional salt and sugar for an equilibrium dry cure. Enter the values from your tested recipe and the exact curing-salt label.</p>
+ if(t==='Equilibrium Cure Calculators')return `<div class="panel"><h3>Equilibrium Cure Calculators</h3><p class="small">Choose the dry-cure or wet-cure calculator below. Both are grouped on this page.</p></div>
+<section class="panel cure-panel"><h3>Dry Cure Calculator</h3><h3>EQ Dry Cure Calculator</h3><p>Calculate the curing salt, additional salt and sugar for an equilibrium dry cure. Enter the values from your tested recipe and the exact curing-salt label.</p>
 <label>Meat weight unit</label><select id="dryUnit"><option value="g">Grams (g)</option><option value="kg">Kilograms (kg)</option><option value="lb">Pounds (lb)</option></select>
 <label>Meat weight</label><input id="dryWeight" type="number" min="0" step="any" placeholder="Enter meat weight">
 <label>Cure #1 nitrite %</label><select id="dryNitrite"><option value="6.25">6.25%</option><option value="5">5%</option></select><p class="small">Check the nitrite percentage on your curing-salt label. Common values include 6.25% and 5%.</p>
@@ -114,8 +113,8 @@ function toolMarkup(t,s){
 <label>Desired sugar %</label><select id="drySugar"><option value="1">1%</option><option value="0">0%</option><option value="0.5">0.5%</option><option value="1.5">1.5%</option><option value="2">2%</option></select>
 <label>Parts per million nitrite (ppm)</label><select id="dryPpm"><option value="156">156</option><option value="120">120</option><option value="156">156 (recipe specified)</option></select>
 <div class="grid2"><button class="btn" onclick="calcDryCure()">Calculate</button><button class="btn secondary" onclick="resetCure('dry')">Reset</button></div><div id="dryOut"></div>
-<div class="notice"><strong>Important curing safety</strong><p>Always follow a tested recipe and the exact product label. Never exceed the recommended levels of curing salt (nitrite). When in doubt, do not guess.</p></div></div>`;
- if(t==='Wet Cure / Brine Calculator')return `<div class="panel cure-panel"><h3>Wet Cure / Brine Calculator</h3><p>Calculate the curing salt, salt and sugar for a wet cure or brine.</p>
+<div class="notice"><strong>Important curing safety</strong><p>Always follow a tested recipe and the exact product label. Never exceed the recommended levels of curing salt (nitrite). When in doubt, do not guess.</p></div></section>
+<section class="panel cure-panel"><h3>Wet Cure / Brine Calculator</h3><h3>Wet Cure / Brine Calculator</h3><p>Calculate the curing salt, salt and sugar for a wet cure or brine.</p>
 <label>Meat weight unit</label><select id="wetUnit"><option value="g">Grams (g)</option><option value="kg">Kilograms (kg)</option><option value="lb">Pounds (lb)</option></select>
 <label>Meat weight</label><input id="wetWeight" type="number" min="0" step="any" placeholder="Enter meat weight">
 <label>Cure #1 nitrite %</label><select id="wetNitrite"><option value="6.25">6.25%</option><option value="5">5%</option></select><p class="small">Check the nitrite percentage on your curing-salt label. Common values include 6.25% and 5%.</p>
@@ -125,7 +124,7 @@ function toolMarkup(t,s){
 <label>Desired sugar % (of meat weight)</label><select id="wetSugar"><option value="1">1%</option><option value="0">0%</option><option value="0.5">0.5%</option><option value="1.5">1.5%</option><option value="2">2%</option></select>
 <label>Parts per million nitrite (ppm)</label><select id="wetPpm"><option value="156">156</option><option value="120">120</option></select>
 <div class="grid2"><button class="btn" onclick="calcWetBrine()">Calculate</button><button class="btn secondary" onclick="resetCure('wet')">Reset</button></div><div id="wetOut"></div>
-<div class="notice"><strong>Important curing safety</strong><p>Use a validated wet-cure formulation for the specific meat and process. Cure #1 calculations depend on the full brine method and applicable limits; never rely on a generic calculator to establish a safe curing formula.</p></div></div>`;
+<div class="notice"><strong>Important curing safety</strong><p>Use a validated wet-cure formulation for the specific meat and process. Cure #1 calculations depend on the full brine method and applicable limits; never rely on a generic calculator to establish a safe curing formula.</p></div></section>`; 
  if(t==='Meat Weight Scaling')return `<div class="panel"><h3>Batch and meat weight scaling</h3><label>Original batch meat weight (kg)</label><input id="scaleFrom" type="number" min="0" step=".01"><label>Target meat weight (kg)</label><input id="scaleTo" type="number" min="0" step=".01"><button class="btn" onclick="calcMeatScale()">Calculate factor</button><div id="out"></div><p class="small">Multiply ordinary recipe ingredients by the factor. Confirm curing ingredients against the validated formulation rather than relying on a simple scale-up.</p></div>`;
  if(t==='Smoking Temperature & Time Guide')return `<div class="panel"><h3>Smoking reference</h3><p>Choose a food-safe internal temperature target using an authoritative food-safety source for the specific meat and product. Time varies with thickness, smoker stability, airflow and weather; use a calibrated probe rather than time alone.</p><div class="notice">Keep raw meat refrigerated during preparation. Avoid using smoke colour or elapsed time as proof of doneness. Follow tested recipes for curing, fermentation and drying.</div><label>Food / product</label><select id="guideFood"><option>Whole muscle pork</option><option>Ground pork sausage</option><option>Whole muscle beef</option><option>Poultry</option><option>Fish</option></select><label>Notes for this cook</label><textarea id="guideNotes" placeholder="Record smoker temperature, internal temperature and observations…"></textarea></div>`;
  if(t==='Temperature Probe Log')return `<div class="panel"><h3>Manual temperature log</h3><p class="small">Record readings from your own probe. This page does not connect directly to Bluetooth or Wi-Fi probes.</p><label>Probe / meat label</label><input id="probeName" placeholder="e.g. Brisket – probe 1"><div class="grid2"><div><label>Smoker temperature (°C)</label><input id="pitTemp" type="number" step=".1"></div><div><label>Meat internal temperature (°C)</label><input id="meatTemp" type="number" step=".1"></div></div><button class="btn" onclick="logProbe()">Add reading</button><div id="out"></div></div>`;

@@ -24,6 +24,39 @@
 .cure-panel .notice{margin-top:20px;padding:18px;border:1px solid #80633e;border-radius:15px;background:#2a211b;color:#e9d7b8}
 .cure-panel .notice p{margin:8px 0 0}
 @media(min-width:700px){.cure-panel{padding:28px 32px}.cure-panel label{display:block}.cure-panel input,.cure-panel select{max-width:100%}}
+/* Curing reference charts: high-contrast, phone-first layout */
+.chart-intro{background:#302719;border:2px solid #b88736;border-radius:16px;padding:18px;margin:12px 0 18px}
+.chart-intro h3{font-size:1.35rem;color:#ffd77e;margin:0 0 10px}
+.chart-step{display:flex;gap:11px;align-items:flex-start;margin:10px 0;color:#fff4df}
+.chart-step b{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:50%;background:#e5ad43;color:#21170b}
+.chart-panel{border:1px solid #70552f;background:#211c17;border-radius:17px;padding:16px;margin:16px 0}
+.chart-panel h3{font-size:1.2rem;line-height:1.25;color:#ffcf70;margin:0 0 8px}
+.chart-tag{display:inline-block;background:#46351e;color:#ffe0a0;border:1px solid #8c6834;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800;letter-spacing:.04em;margin-bottom:9px}
+.table-wrap{overflow-x:auto;margin-top:12px}
+.data-table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;line-height:1.35}
+.data-table th{background:#49351d;color:#ffe0a0;text-align:left;padding:12px 10px;border-bottom:2px solid #bd8b3d;vertical-align:bottom}
+.data-table td{padding:12px 10px;border-bottom:1px solid #55432d;color:#fff7e9;vertical-align:middle}
+.data-table tbody tr:nth-child(even){background:#302820}
+.data-table td:first-child{font-weight:800;color:#ffd477;white-space:nowrap}
+@media(max-width:600px){
+ .chart-panel{padding:14px 12px}
+ .data-table,.data-table tbody,.data-table tr,.data-table td{display:block;width:100%}
+ .data-table thead{display:none}
+ .data-table tbody tr{display:block;margin:0 0 11px;border:1px solid #695236;border-radius:12px;overflow:hidden;background:#2b241d;padding:4px 0}
+ .data-table tbody tr:nth-child(even){background:#2b241d}
+ .data-table td{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:9px 11px;text-align:right;border-bottom:1px solid #4b3b29;white-space:normal}
+ .data-table td:last-child{border-bottom:0}
+ .data-table td:before{content:attr(data-label);font-weight:650;color:#c9b99f;text-align:left;max-width:48%;flex:1}
+ .data-table td:first-child{font-size:16px;color:#ffd477;background:#3b2c1b;text-align:left}
+ .data-table td:first-child:before{color:#ffe0a0}
+}
+
+
+.chart-zoom-controls{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:10px 12px;margin:0 0 12px;background:#30271f;border:1px solid #80633e;border-radius:13px;box-shadow:0 3px 12px #0006}
+.chart-zoom-controls span{margin-right:auto;color:#f0c66e;font-weight:750}
+.chart-zoom-controls button{min-width:44px;min-height:42px;padding:8px 12px;border:1px solid #9a7541;border-radius:9px;background:#49351d;color:#ffe0a0;font-size:17px;font-weight:800}
+.chart-zoom-controls strong{min-width:48px;text-align:center;color:#fff4df;font-variant-numeric:tabular-nums}
+.curing-chart-zoom{zoom:1}
 </style>
 
 <style id="smokingGuideReadability">
@@ -105,6 +138,7 @@
 <script>
 const tools=[
  'Equilibrium Cure Calculators',
+ 'Curing Reference Charts',
  'Smoking Temperature & Time Guide',
  'Temperature Probe Log'
 ];
@@ -134,7 +168,25 @@ function backToSection(){show('tools')}
 function openTool(t,category=currentSection){currentSection=category;$('toolTitle').textContent=t;$('toolBody').innerHTML=toolMarkup(t,category);show('toolPage')}
 function unitOptions(){return '<option value="L">Litres (L)</option><option value="US">US gallons (US gal)</option><option value="IMP">Imperial gallons (Imp gal)</option>'}
 function volumeField(label,id='volume'){return `<label>${label}</label><div class="grid2"><input id="${id}" type="number" min="0" step="any" placeholder="Enter volume"><select id="${id}Unit">${unitOptions()}</select></div>`}
+function curingReferenceMarkup(){
+ const cure1lb=[
+ ['0.5 lb','0.7 g†','0.5 g†','0.4 g†'],['1 lb','1.4 g · ⅛ tsp','1.1 g · ⅛ tsp','0.8 g†'],['1.5 lb','2.1 g · ¼ tsp','1.6 g† · ⅛ tsp','1.3 g† · ⅛ tsp'],['2 lb','2.8 g · ⅜ tsp','2.2 g · ¼ tsp','1.7 g† · ⅛ tsp'],['2.5 lb','3.5 g · ½ tsp','2.8 g · ⅜ tsp','2.1 g · ¼ tsp'],['3 lb','4.2 g · ½ tsp','3.3 g · ⅜ tsp','2.6 g · ¼ tsp'],['4 lb','5.6 g · ¾ tsp','4.5 g · ⅝ tsp','3.4 g · ⅜ tsp'],['5 lb','7.0 g · 1 tsp','5.6 g · ¾ tsp','4.3 g · ½ tsp'],['6 lb','8.4 g · 1⅛ tsp','6.7 g · ⅞ tsp','5.2 g · ⅝ tsp'],['7 lb','9.9 g · 1⅜ tsp','7.9 g · 1 tsp','6.0 g · ¾ tsp'],['8 lb','11.3 g · 1½ tsp','9.0 g · 1¼ tsp','6.9 g · ⅞ tsp'],['9 lb','12.7 g · 1¾ tsp','10.1 g · 1⅜ tsp','7.8 g · 1 tsp'],['10 lb','14.1 g · 2 tsp','11.3 g · 1½ tsp','8.7 g · 1⅛ tsp'],['12 lb','16.9 g · 2⅜ tsp','13.5 g · 1⅞ tsp','10.4 g · 1⅜ tsp'],['15 lb','21.2 g · 3 tsp','16.9 g · 2⅜ tsp','13.0 g · 1¾ tsp'],['20 lb','28.3 g · 4 tsp','22.6 g · 3⅛ tsp','17.4 g · 2⅜ tsp']];
+ const cure1kg=[['0.25 kg','0.7 g†','0.6 g†','0.4 g†'],['0.5 kg','1.5 g† · ⅛ tsp','1.2 g · ⅛ tsp','0.9 g · ⅛ tsp'],['1 kg','3.1 g · ⅜ tsp','2.4 g · ¼ tsp','1.9 g† · ¼ tsp'],['1.5 kg','4.6 g · ⅝ tsp','3.7 g · ½ tsp','2.8 g · ⅜ tsp'],['2 kg','6.2 g · ⅞ tsp','4.9 g · ⅝ tsp','3.8 g · ½ tsp'],['2.5 kg','7.8 g · 1 tsp','6.2 g · ⅞ tsp','4.8 g · ⅝ tsp'],['3 kg','9.3 g · 1¼ tsp','7.4 g · 1 tsp','5.7 g · ¾ tsp'],['4 kg','12.4 g · 1¾ tsp','9.9 g · 1⅜ tsp','7.6 g · 1 tsp'],['5 kg','15.6 g · 2⅛ tsp','12.4 g · 1¾ tsp','9.6 g · 1¼ tsp'],['7.5 kg','23.4 g · 3¼ tsp','18.7 g · 2⅝ tsp','14.4 g · 2 tsp'],['10 kg','31.2 g · 4⅜ tsp','24.9 g · 3½ tsp','19.2 g · 2⅝ tsp']];
+ const cure2lb=[['0.5 lb','0.7 g†','0.5 g†'],['1 lb','1.4 g† · ⅛ tsp','1.1 g† · ⅛ tsp'],['1.5 lb','2.1 g · ¼ tsp','1.6 g† · ⅛ tsp'],['2 lb','2.8 g · ⅜ tsp','2.2 g · ¼ tsp'],['2.5 lb','3.5 g · ½ tsp','2.8 g · ⅜ tsp'],['3 lb','4.2 g · ½ tsp','3.3 g · ⅜ tsp'],['4 lb','5.6 g · ¾ tsp','4.5 g · ⅝ tsp'],['5 lb','7.0 g · 1 tsp','5.6 g · ¾ tsp'],['6 lb','8.4 g · 1⅛ tsp','6.7 g · ⅞ tsp'],['7 lb','9.9 g · 1⅜ tsp','7.9 g · 1 tsp'],['8 lb','11.3 g · 1½ tsp','9.0 g · 1¼ tsp'],['9 lb','12.7 g · 1¾ tsp','10.1 g · 1⅜ tsp'],['10 lb','14.1 g · 2 tsp','11.3 g · 1½ tsp'],['12 lb','16.9 g · 2⅜ tsp','13.5 g · 1⅞ tsp'],['15 lb','21.2 g · 3 tsp','16.9 g · 2⅜ tsp'],['20 lb','28.3 g · 4 tsp','22.6 g · 3⅛ tsp'],['25 lb','35.3 g · 5 tsp','28.3 g · 4 tsp']];
+ const table=(heads,rows)=>`<div class="table-wrap"><table class="data-table"><thead><tr>${heads.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((x,i)=>`<td data-label="${heads[i]}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+ return `<div class="chart-zoom-controls" role="group" aria-label="Chart text size"><span>Chart zoom</span><button type="button" onclick="changeChartZoom(-0.1)" aria-label="Zoom out">A−</button><button type="button" onclick="resetChartZoom()" aria-label="Reset zoom">Reset</button><button type="button" onclick="changeChartZoom(0.1)" aria-label="Zoom in">A+</button><strong id="chartZoomLevel">100%</strong></div><div id="curingChartZoom" class="curing-chart-zoom"><div class="chart-intro"><h3>Start here — choose the right chart</h3><div class="chart-step"><b>1</b><span>Identify the curing salt: <strong>Cure #1 or Cure #2</strong>. Never swap them.</span></div><div class="chart-step"><b>2</b><span>Choose pounds (lb) or kilograms (kg) to match your meat weight.</span></div><div class="chart-step"><b>3</b><span>Find the meat weight, then read the matching process column.</span></div><p class="small">Use a suitable digital scale. Teaspoon amounts are approximate; the gram amount is the reference. † means a 0.01 g scale is needed.</p></div>
+ <div class="chart-panel"><span class="chart-tag">CURE #1 · WEIGHT IN POUNDS</span><h3>1. Cure #1 — pounds (lb)</h3><p class="small">Find your meat weight in the first row label. Then choose the column that matches the process.</p>${table(['Meat weight','Whole cuts / dry bacon','Ground meat / sausage','Brined bacon'],cure1lb)}</div>
+ <div class="chart-panel"><span class="chart-tag">CURE #1 · WEIGHT IN KILOGRAMS</span><h3>2. Cure #1 — kilograms (kg)</h3><p class="small">Use this instead of the pound chart when your meat is weighed in kilograms.</p>${table(['Meat weight','Whole cuts / dry bacon','Ground meat / sausage','Brined bacon'],cure1kg)}</div>
+ <div class="chart-panel"><span class="chart-tag">BRINED BACON · WATER VOLUME</span><h3>3. Brined bacon — water reference</h3><p class="small">Find the water volume in your brine. This is only the water-based reference amount, not a complete brine recipe.</p>${table(['Water volume','Cure #1 amount'],[['1 qt','1.8 g'],['2 qt','3.6 g'],['1 gal','7.2 g'],['1.5 gal','10.9 g'],['2 gal','14.5 g'],['1 L','1.9 g'],['2 L','3.8 g'],['4 L','7.6 g']])}</div>
+ <div class="chart-panel"><span class="chart-tag">TIME REFERENCE · THICKNESS</span><h3>4. Cure-time reference</h3><p class="small">Measure the thickest part of the meat. These are SPQR estimates, not a validated schedule for every cut.</p>${table(['Meat thickness','Dry cure reference','Ham / picnic brine reference'],[['1 in (2.5 cm)','7 days','11 days'],['1½ in (3.8 cm)','11 days','17 days'],['2 in (5 cm)','14 days','22 days'],['3 in (7.6 cm)','21 days','33 days'],['4 in (10 cm)','28 days','44 days'],['5 in (12.7 cm)','35 days','55 days'],['6 in (15 cm)','42 days','66 days']])}</div>
+ <div class="chart-panel"><span class="chart-tag">CURE #2 · LONG DRY CURES ONLY</span><h3>5. Cure #2 — long dry cures</h3><p class="small">For the long dry-cured whole-cut and dry/fermented sausage categories shown by SPQR. Not for bacon or brines.</p>${table(['Meat weight','Whole cuts · dry-cured','Dry / fermented sausage'],cure2lb)}</div>
+ <div class="notice"><strong>Important safety note</strong><p>Cure #1 and Cure #2 are different products and are <strong>not interchangeable</strong>. SPQR describes Cure #1 as 6.25% sodium nitrite; its Cure #2 chart is for a product containing 6.25% sodium nitrite plus 4% sodium nitrate. Cure #2 is not for bacon, brines, or meat that will be cooked or smoked soon.</p><p>These charts are reproduced as references from SPQR Seasonings. They are not a universal recipe or confirmation that a method is permitted in Ontario/Canada. Check the exact product label and current Canadian requirements, and use a validated recipe for the specific meat and process. Keep curing meat refrigerated at 4°C or colder. Keep curing salts clearly labelled and away from children.</p><p>Source: <a href="https://spqrseasonings.com/pages/curing-salt-calculator" target="_blank" rel="noopener">SPQR Seasonings — Curing Salt Calculator and Charts</a>.</p></div></div>`;
+}
+function changeChartZoom(delta){const el=$('curingChartZoom');if(!el)return;let z=Number(el.dataset.zoom||1);z=Math.max(.8,Math.min(1.5,Math.round((z+delta)*10)/10));el.dataset.zoom=z;el.style.zoom=z;const label=$('chartZoomLevel');if(label)label.textContent=Math.round(z*100)+'%';}
+function resetChartZoom(){const el=$('curingChartZoom');if(!el)return;el.dataset.zoom=1;el.style.zoom=1;const label=$('chartZoomLevel');if(label)label.textContent='100%';}
+
 function toolMarkup(t,s){
+ if(t==='Curing Reference Charts')return curingReferenceMarkup();
  if(t==='Equilibrium Cure Calculators')return `<div class="panel"><p class="small">Choose the dry-cure or wet-cure calculator below. Both are grouped on this page.</p></div>
 <section class="panel cure-panel"><h3>EQ Dry Cure Calculator</h3><p>Calculate the curing salt, additional salt and sugar for an equilibrium dry cure. Enter the values from your tested recipe and the exact curing-salt label.</p>
 <label>Meat weight unit</label><select id="dryUnit"><option value="g">Grams (g)</option><option value="kg">Kilograms (kg)</option><option value="lb">Pounds (lb)</option></select>

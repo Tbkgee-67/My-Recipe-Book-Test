@@ -330,7 +330,7 @@ function loadPdfJs(){return new Promise((resolve,reject)=>{let s=document.create
  const buttons=dock.querySelectorAll('button');
  buttons[0].addEventListener('click',()=>{level=Math.max(80,level-10);apply()});
  buttons[1].addEventListener('click',()=>{level=Math.min(150,level+10);apply()});
- buttons[2].addEventListener('click',()=>{level=100;apply()});
+
  function place(){const h=document.querySelector('body > header');if(h){h.appendChild(dock)}else document.body.appendChild(dock)}
  document.addEventListener('DOMContentLoaded',place);
  if(document.readyState!=='loading') place();

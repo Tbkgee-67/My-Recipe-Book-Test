@@ -438,7 +438,7 @@ function loadPdfJs(){return new Promise((resolve,reject)=>{let s=document.create
   const dx=event.changedTouches[0].clientX-startX;
   const dy=event.changedTouches[0].clientY-startY;
   if(Math.abs(dx)<threshold||Math.abs(dy)>verticalLimit||Math.abs(dx)<Math.abs(dy)*1.25)return;
-  if(dx>0){if(history.state&&history.state.smokingStudio&&history.state.screen!=='home')history.back();}
+  if(dx>0){history.back();}
   else {history.forward();}
  },{passive:true});
 })();

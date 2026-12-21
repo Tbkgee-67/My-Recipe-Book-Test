@@ -105,7 +105,7 @@ function unitOptions(){return '<option value="L">Litres (L)</option><option valu
 function volumeField(label,id='volume'){return `<label>${label}</label><div class="grid2"><input id="${id}" type="number" min="0" step="any" placeholder="Enter volume"><select id="${id}Unit">${unitOptions()}</select></div>`}
 function toolMarkup(t,s){
  if(t==='Equilibrium Cure Calculators')return `<div class="panel"><p class="small">Choose the dry-cure or wet-cure calculator below. Both are grouped on this page.</p></div>
-<section class="panel cure-panel"><h3>EQ Dry Cure Calculator</h3><h3>Dry Cure Calculator</h3><p>Calculate the curing salt, additional salt and sugar for an equilibrium dry cure. Enter the values from your tested recipe and the exact curing-salt label.</p>
+<section class="panel cure-panel"><h3>EQ Dry Cure Calculator</h3><p>Calculate the curing salt, additional salt and sugar for an equilibrium dry cure. Enter the values from your tested recipe and the exact curing-salt label.</p>
 <label>Meat weight unit</label><select id="dryUnit"><option value="g">Grams (g)</option><option value="kg">Kilograms (kg)</option><option value="lb">Pounds (lb)</option></select>
 <label>Meat weight</label><input id="dryWeight" type="number" min="0" step="any" placeholder="Enter meat weight">
 <label>Cure #1 nitrite %</label><select id="dryNitrite"><option value="6.25">6.25%</option><option value="5">5%</option></select><p class="small">Check the nitrite percentage on your curing-salt label. Common values include 6.25% and 5%.</p>
@@ -114,7 +114,7 @@ function toolMarkup(t,s){
 <label>Parts per million nitrite (ppm)</label><select id="dryPpm"><option value="156">156</option><option value="120">120</option><option value="156">156 (recipe specified)</option></select>
 <div class="grid2"><button class="btn" onclick="calcDryCure()">Calculate</button><button class="btn secondary" onclick="resetCure('dry')">Reset</button></div><div id="dryOut"></div>
 <div class="notice"><strong>Important curing safety</strong><p>Always follow a tested recipe and the exact product label. Never exceed the recommended levels of curing salt (nitrite). When in doubt, do not guess.</p></div></section>
-<section class="panel cure-panel"><h3>Wet Cure / Brine Calculator</h3><h3>Wet Cure / Brine Calculator</h3><p>Calculate the curing salt, salt and sugar for a wet cure or brine.</p>
+<section class="panel cure-panel"><h3>EQ Wet Cure Calculator</h3><p>Calculate the curing salt, salt and sugar for a wet cure or brine.</p>
 <label>Meat weight unit</label><select id="wetUnit"><option value="g">Grams (g)</option><option value="kg">Kilograms (kg)</option><option value="lb">Pounds (lb)</option></select>
 <label>Meat weight</label><input id="wetWeight" type="number" min="0" step="any" placeholder="Enter meat weight">
 <label>Cure #1 nitrite %</label><select id="wetNitrite"><option value="6.25">6.25%</option><option value="5">5%</option></select><p class="small">Check the nitrite percentage on your curing-salt label. Common values include 6.25% and 5%.</p>

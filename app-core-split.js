@@ -234,6 +234,34 @@ window.showPage=showPage;
   }
  });
 })();
+// Phone screen swipe navigation: swipe right to go back, swipe left to go forward.
+(function(){
+ if(window.__mrbSwipeNavigationInstalled)return;
+ window.__mrbSwipeNavigationInstalled=true;
+ let startX=0,startY=0,tracking=false;
+ const threshold=65,verticalLimit=80;
+ const ignored='input,textarea,select,button,a,[contenteditable="true"],.table-wrap,dialog,[role="dialog"],.no-swipe';
+ document.addEventListener('touchstart',function(event){
+  if(event.touches.length!==1){tracking=false;return;}
+  const target=event.target;
+  if(target&&target.closest&&target.closest(ignored)){tracking=false;return;}
+  startX=event.touches[0].clientX;
+  startY=event.touches[0].clientY;
+  tracking=true;
+ },{passive:true});
+ document.addEventListener('touchend',function(event){
+  if(!tracking||event.changedTouches.length!==1)return;
+  tracking=false;
+  const dx=event.changedTouches[0].clientX-startX;
+  const dy=event.changedTouches[0].clientY-startY;
+  if(Math.abs(dx)<threshold||Math.abs(dy)>verticalLimit||Math.abs(dx)<Math.abs(dy)*1.25)return;
+  if(dx>0){
+   if(history.state&&history.state.mrbPage)history.back();
+  }else{
+   history.forward();
+  }
+ },{passive:true});
+})();
 // Recipe Calendar: independent local schedule storage; it does not alter recipe records.
 const RECIPE_CALENDAR_KEY='myRecipeBook_recipe_calendar_v1';
 let calendarPlans=[],calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),calendarSelected=calendarDateKey(new Date());

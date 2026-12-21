@@ -238,9 +238,14 @@ window.showPage=showPage;
 (function(){
  if(window.__mrbSwipeNavigationInstalled)return;
  window.__mrbSwipeNavigationInstalled=true;
- let startX=0,startY=0,tracking=false;
+ let startX=0,startY=0,tracking=false,suppressClickUntil=0;
  const threshold=65,verticalLimit=80;
- const ignored='input,textarea,select,button,a,[contenteditable="true"],.table-wrap,dialog,[role="dialog"],.no-swipe';
+ // In the standalone apps, allow swipes to begin on navigation cards and buttons.
+ // Still avoid stealing gestures from form fields, dialogs, tables and explicitly protected areas.
+ const standalone=/\/apps\/(?:meals|baking|sourdough|smoking|brewing)(?:\/|$)/i.test(location.pathname);
+ const ignored=standalone
+  ? 'input,textarea,select,[contenteditable="true"],.table-wrap,dialog,[role="dialog"],.no-swipe'
+  : 'input,textarea,select,button,a,[contenteditable="true"],.table-wrap,dialog,[role="dialog"],.no-swipe';
  document.addEventListener('touchstart',function(event){
   if(event.touches.length!==1){tracking=false;return;}
   const target=event.target;
@@ -255,12 +260,23 @@ window.showPage=showPage;
   const dx=event.changedTouches[0].clientX-startX;
   const dy=event.changedTouches[0].clientY-startY;
   if(Math.abs(dx)<threshold||Math.abs(dy)>verticalLimit||Math.abs(dx)<Math.abs(dy)*1.25)return;
+  if(standalone)suppressClickUntil=Date.now()+650;
   if(dx>0){
    if(history.state&&history.state.mrbPage)history.back();
   }else{
    history.forward();
   }
  },{passive:true});
+ if(standalone){
+  document.addEventListener('click',function(event){
+   if(Date.now()>suppressClickUntil)return;
+   if(event.target&&event.target.closest&&event.target.closest('button,a')){
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    suppressClickUntil=0;
+   }
+  },true);
+ }
 })();
 // Recipe Calendar: independent local schedule storage; it does not alter recipe records.
 const RECIPE_CALENDAR_KEY='myRecipeBook_recipe_calendar_v1';

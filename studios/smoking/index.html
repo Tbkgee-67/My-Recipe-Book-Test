@@ -276,9 +276,7 @@ function renderRecipes(){let a=getRecipes();$('recipeList').innerHTML='';if(!a.l
 function exportBackup(){try{let blob=new Blob([JSON.stringify({app:'The Smoking Studio',version:1,recipes:getRecipes()},null,2)],{type:'application/json'});let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='the-smoking-studio-backup.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);$('backupStatus').textContent='Backup file created. Check your Downloads folder.'}catch(e){$('backupStatus').textContent='Backup could not be created: '+e.message}}
 async function importBackup(){let f=$('backupFile').files[0];if(!f){$('backupStatus').textContent='Choose a backup file first.';return}try{let j=JSON.parse(await f.text());if(!Array.isArray(j.recipes))throw Error('This file does not contain a Studio recipe backup.');if(confirm('Replace the recipes currently saved on this device with the backup?')){setRecipes(j.recipes);renderRecipes();renderSectionRecipes(currentSection);$('backupStatus').textContent='Backup restored successfully ('+j.recipes.length+' recipes).'}}catch(e){$('backupStatus').textContent='Could not restore: '+e.message}}
 function parseRecipeText(text,filename){
- let clean=String(text||'').replace(/\r/g,'').replace(/[ \t]+/g,' ').replace(/
-{2,}/g,'
-').trim();
+ let clean=String(text||'').replace(/\r/g,'').replace(/[ \t]+/g,' ').replace(/\n{2,}/g,'\n').trim();
  const markers=[
   {key:'description',re:/(?:^|\s)(?:description|overview)\s*:?\s*/ig},
   {key:'ingredients',re:/(?:^|\s)(?:ingredients|what you need|bill of materials)\s*:?\s*/ig},
@@ -293,8 +291,7 @@ function parseRecipeText(text,filename){
  found.forEach(x=>{if(!seen.has(x.key)){seen.add(x.key);unique.push(x)}});
  let first=unique.length?unique[0].labelStart:-1;
  let titlePart=(first>=0?clean.slice(0,first):clean).trim();
- let name=(titlePart.split(/
-/)[0]||filename.replace(/\.[^.]+$/,'')).trim();
+ let name=(titlePart.split(/\n/)[0]||filename.replace(/\.[^.]+$/,'')).trim();
  // Strip common app-export metadata from the title/description boundary.
  name=name.replace(/\s+(?:My Recipe Book|Brewing)\s*[·|•].*$/i,'').trim()||filename.replace(/\.[^.]+$/,'');
  let result={name,description:'',ingredients:'',directions:'',source:''};

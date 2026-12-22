@@ -1,5 +1,5 @@
 // brewing-studio-cache-v2-20261222 — offline cache and controlled app updates.
-const CACHE_NAME = "brewing-studio-cache-v2-20261222";
+const CACHE_NAME = "brewing-studio-cache-v2-20261222-photos-on-open";
 self.addEventListener("install", () => {
   // The app's Update Now notice controls when the waiting worker activates.
 });

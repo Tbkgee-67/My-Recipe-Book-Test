@@ -195,8 +195,7 @@ function parseRecipeText(text,filename){
      // Remove common export labels that are not recipe prose.
      value=value.replace(/^(?:My Recipe Book\s*[·|•]\s*Brewing\s*)/i,'').trim();
      if(!result[m.key]) result[m.key]=value;
-     else result[m.key]+='
-'+value;
+     else result[m.key]+='\n'+value;
    });
    // If the text before the first section heading contains meaningful prose,
    // use it as the description only when no explicit description was found.

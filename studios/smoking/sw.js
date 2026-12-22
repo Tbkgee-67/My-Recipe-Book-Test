@@ -1,5 +1,5 @@
 // smoking-studio-cache-v3-20261221 — force refresh after the Smoking Studio navigation update.
-const CACHE_NAME = "smoking-studio-cache-v3-20261221";
+const CACHE_NAME = "smoking-studio-cache-v3-20261221-photos-on-open";
 self.addEventListener("install", () => {
   // The app's Update Now notice controls when the waiting worker activates.
 });

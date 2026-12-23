@@ -123,7 +123,7 @@ function metaSection(host,r){
  const parts=[];if(r?.yield||r?.servings)parts.push('Yield: '+(r.yield||r.servings));if(r?.times||r?.time)parts.push('Time: '+(r.times||r.time));
  if(!parts.length)return;
  const sec=document.createElement('section');sec.dataset.recipeMetaUpgrade='1';sec.className=app==='kitchen'?'detail':'recipe-section panel';
- const h=document.createElement('h3');h.textContent='Yield & timing';const body=document.createElement('div');body.className='recipe-content';body.textContent=parts.join(' · ');sec.append(h,body);host.appendChild(sec);
+ const h=document.createElement('h3');h.textContent='Yield & timing';const body=document.createElement('div');body.className='recipe-content';body.textContent=parts.join(' · ');const actions=document.createElement('div');actions.style.cssText='margin-top:10px';actions.append(nutritionButton('Calculate Nutrition from Ingredients',()=>calculateRecipeNutrition(host,r)),nutritionButton('Set / Change USDA API Key',manageNutritionKey));const status=document.createElement('p');status.className='muted small';status.style.cssText='margin-top:7px';status.textContent=nutritionApiKey()?'USDA FoodData Central is connected on this device.':'Add your free USDA API key to calculate nutrition.';actions.appendChild(status);body.appendChild(actions);sec.append(h,body);host.appendChild(sec);
 }
 function nutritionValues(raw){
  let text=String(raw||'').trim(),obj=null;
@@ -136,6 +136,97 @@ function nutritionValues(raw){
   for(const line of text.split(/\n/)){const m=line.match(/^\s*(Calories|Protein|Carbohydrates|Carbs|Fat|Total Fat|Sugar|Sugars)\s*[:\-]\s*(.+)$/i);if(m){const k=/^calories$/i.test(m[1])?'calories':/^protein$/i.test(m[1])?'protein':/^carb/i.test(m[1])?'carbohydrates':/^fat/i.test(m[1])?'fat':'sugar';values[k]=m[2].trim()}}
  }
  return values;
+}
+
+function nutritionApiKey(){try{return localStorage.getItem('tbk_usda_fdc_api_key')||''}catch(e){return ''}}
+function saveNutritionForRecipe(r,value){
+ r.nutrition=value;
+ try{
+  if(app==='kitchen'&&typeof persist==='function')persist();
+  else if(app==='sourdough'&&typeof save==='function')save();
+  else if((app==='smoking'||app==='brewing')&&typeof getRecipes==='function'&&typeof setRecipes==='function')setRecipes(getRecipes());
+ }catch(e){console.warn('Nutrition save failed',e)}
+}
+function nutritionButton(text,fn){
+ const b=document.createElement('button');b.type='button';b.className=app==='kitchen'?'action':'btn';b.textContent=text;b.style.cssText='margin:8px 8px 0 0';b.addEventListener('click',fn);return b;
+}
+function ingredientLines(raw){
+ return String(raw||'').split(/\r?\n/).map(x=>x.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').trim()).filter(x=>x.length>1);
+}
+function ingredientQuantity(line){
+ const m=line.match(/^\s*(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*(g|gram(?:s)?|kg|kilogram(?:s)?|oz|ounce(?:s)?|lb|lbs|pound(?:s)?|ml|millilit(?:er|re)s?|l|liter(?:s)?|litre(?:s)?|cup(?:s)?|tbsp|tablespoon(?:s)?|tsp|teaspoon(?:s)?)?\s*(.*)$/i);
+ if(!m)return {food:line,grams:null,unit:''};
+ const n=amountNumber(m[1]),u=(m[2]||'').toLowerCase();
+ let grams=null;
+ if(!u||/^g|gram/.test(u))grams=n;
+ else if(u==='kg'||u.startsWith('kilo'))grams=n*1000;
+ else if(u==='oz'||u.startsWith('ounce'))grams=n*28.3495;
+ else if(['lb','lbs'].includes(u)||u.startsWith('pound'))grams=n*453.592;
+ else if(u==='ml'||u.startsWith('millilit'))grams=n;
+ else if(u==='l'||u.startsWith('liter')||u.startsWith('litre'))grams=n*1000;
+ return {food:m[3].replace(/^\s*(?:of\s+)?/i,'').trim()||line,grams,unit:u,quantity:n};
+}
+async function usdaJson(url,options){
+ const response=await fetch(url,options);
+ if(!response.ok){let msg='USDA request failed ('+response.status+').';try{const j=await response.json();msg=j.message||j.error||msg}catch(e){}throw new Error(msg)}
+ return response.json();
+}
+async function calculateRecipeNutrition(host,r){
+ let key=nutritionApiKey();
+ if(!key){alert('First choose “Set USDA API key” and enter your free FoodData Central API key.');return}
+ const lines=ingredientLines(r.ingredients);
+ if(!lines.length){alert('This recipe does not have any ingredient lines to calculate.');return}
+ if(lines.length>40&&!confirm('This recipe has '+lines.length+' ingredient lines. This will make several USDA lookups. Continue?'))return;
+ const selected=[];
+ try{
+  for(let i=0;i<lines.length;i++){
+   const parsed=ingredientQuantity(lines[i]);
+   const searchTerm=parsed.food.replace(/\([^)]*\)/g,' ').replace(/,.*$/,'').trim();
+   if(!searchTerm)continue;
+   const result=await usdaJson('https://api.nal.usda.gov/fdc/v1/foods/search?api_key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:searchTerm,pageSize:5,dataType:['Foundation','SR Legacy','Survey (FNDDS)']})});
+   const foods=result.foods||[];
+   if(!foods.length){alert('No USDA match found for: '+lines[i]+'. Calculation stopped; no nutrition was saved.');return}
+   const choices=foods.map((f,j)=>(j+1)+'. '+f.description+' ['+(f.dataType||'Food')+']').join('\n');
+   const answer=prompt('Ingredient '+(i+1)+' of '+lines.length+':\n'+lines[i]+'\n\nChoose the closest USDA food match by number:\n'+choices+'\n\nEnter 1-'+foods.length+'. Cancel stops the calculation.', '1');
+   if(answer===null)return;
+   const choice=Number(answer)-1;
+   if(!Number.isInteger(choice)||choice<0||choice>=foods.length){alert('That match number was not valid. Calculation stopped.');return}
+   let grams=parsed.grams;
+   if(grams===null){
+    const entered=prompt('How many grams does this ingredient amount weigh?\n'+lines[i]+'\n\nUse a kitchen scale or a reliable ingredient-specific conversion. Enter grams; cancel to stop.', '');
+    if(entered===null)return;
+    grams=Number(entered);
+    if(!Number.isFinite(grams)||grams<=0){alert('Please enter a positive gram amount. Calculation stopped.');return}
+   }
+   selected.push({line:lines[i],food:foods[choice],grams});
+  }
+  if(!selected.length){alert('No ingredients were available to calculate.');return}
+  const totals={calories:0,protein:0,carbohydrates:0,fat:0,sugar:0};
+  const nutrientIds={calories:1008,protein:1003,fat:1004,carbohydrates:1005,sugar:2000};
+  for(const item of selected){
+   const detail=await usdaJson('https://api.nal.usda.gov/fdc/v1/food/'+item.food.fdcId+'?api_key='+encodeURIComponent(key));
+   for(const n of detail.foodNutrients||[]){
+    const id=n.nutrient?.id??n.nutrientId;
+    const field=Object.keys(nutrientIds).find(k=>nutrientIds[k]===id);
+    if(field){const amount=Number(n.amount??n.amountPer100g??n.value??0);if(Number.isFinite(amount))totals[field]+=amount*item.grams/100}
+   }
+  }
+  const servingMatch=String(r.yield||r.servings||'').match(/\d+(?:\.\d+)?/);
+  const servings=servingMatch?Math.max(1,Number(servingMatch[0])):1;
+  const fmt=(n)=>Math.round(n*10)/10;
+  const nutrition='Calories: '+Math.round(totals.calories/servings)+' kcal\nProtein: '+fmt(totals.protein/servings)+' g\nCarbohydrates: '+fmt(totals.carbohydrates/servings)+' g\nFat: '+fmt(totals.fat/servings)+' g\nSugar: '+fmt(totals.sugar/servings)+' g';
+  if(!confirm('USDA estimates per serving:\n\n'+nutrition+'\n\nSave these values to this recipe?'))return;
+  saveNutritionForRecipe(r,nutrition);
+  const old=host.querySelector('[data-nutrition-upgrade]');if(old)old.remove();
+  nutritionSection(host,r);
+  alert('Nutrition estimates saved to this recipe.');
+ }catch(e){alert('Nutrition calculation could not be completed: '+(e.message||'Please check your connection and API key.'))}
+}
+function manageNutritionKey(){
+ const current=nutritionApiKey();
+ const value=prompt('Enter your USDA FoodData Central API key. It is stored only in this browser on this device and is not written into the GitHub app files.\n\nGet a free key at https://fdc.nal.usda.gov/api-key-signup.html\n\nLeave blank to remove the saved key.',current);
+ if(value===null)return;
+ try{if(value.trim())localStorage.setItem('tbk_usda_fdc_api_key',value.trim());else localStorage.removeItem('tbk_usda_fdc_api_key');alert(value.trim()?'USDA API key saved on this device.':'Saved USDA API key removed.')}catch(e){alert('This browser would not allow the key to be saved.')}
 }
 function nutritionSection(host,r){
  if(!host||host.querySelector('[data-nutrition-upgrade]'))return;

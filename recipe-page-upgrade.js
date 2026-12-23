@@ -23,7 +23,7 @@ function parseText(raw){
  const prep=clean.match(/Prep Time:\s*([\d\s]+(?:mins?|minutes?))/i),cook=clean.match(/Cook Time:\s*([\d\s]+(?:hrs?|hours?|mins?|minutes?))/i),total=clean.match(/Total Time:\s*([\d\s]+(?:hrs?|hours?|mins?|minutes?))/i);
  out.times=[prep&&'Prep '+prep[1],cook&&'Cook '+cook[1],total&&'Total '+total[1]].filter(Boolean).join(' · ');
  if(ing>=0&&dir>ing){
-  let before=clean.slice(0,ing),after=clean.slice(ing+10,dir);
+  let before=clean.slice(0,ing),after=clean.slice(ing+11,dir);
   const intro=before.match(/(?:Total Time:\s*[^.]+\s+)?(This\s+.+)$/i);if(intro)out.description=intro[1].trim();
   let section=after.replace(/^\s*:?\s*/,'').trim();
   const starts=[...section.matchAll(/(?=(?:^|\s)(?:\d+\s*(?:\d+\/\d+)?|\d+\/\d+|[½¼¾⅓⅔⅛⅜⅝⅞])\s+)/g)].map(m=>m.index);

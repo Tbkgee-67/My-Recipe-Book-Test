@@ -123,7 +123,7 @@ function metaSection(host,r){
  const parts=[];if(r?.yield||r?.servings)parts.push('Yield: '+(r.yield||r.servings));if(r?.times||r?.time)parts.push('Time: '+(r.times||r.time));
  if(!parts.length)return;
  const sec=document.createElement('section');sec.dataset.recipeMetaUpgrade='1';sec.className=app==='kitchen'?'detail':'recipe-section panel';
- const h=document.createElement('h3');h.textContent='Yield & timing';const body=document.createElement('div');body.className='recipe-content';body.textContent=parts.join(' · ');const actions=document.createElement('div');actions.style.cssText='margin-top:10px';actions.append(nutritionButton('Calculate Nutrition from Ingredients',()=>calculateRecipeNutrition(host,r)),nutritionButton('Set / Change USDA API Key',manageNutritionKey));const status=document.createElement('p');status.className='muted small';status.style.cssText='margin-top:7px';status.textContent=nutritionApiKey()?'USDA FoodData Central is connected on this device.':'Add your free USDA API key to calculate nutrition.';actions.appendChild(status);body.appendChild(actions);sec.append(h,body);host.appendChild(sec);
+ const h=document.createElement('h3');h.textContent='Yield & timing';const body=document.createElement('div');body.className='recipe-content';body.textContent=parts.join(' · ');sec.append(h,body);host.appendChild(sec);
 }
 function nutritionValues(raw){
  let text=String(raw||'').trim(),obj=null;
@@ -241,6 +241,7 @@ function nutritionSection(host,r){
   body.appendChild(table);
   const serving=document.createElement('p');serving.className='muted small';serving.textContent='Serving size: '+(r.servingSize||r.serving_size||r.yield||r.servings||'Not specified');body.appendChild(serving);
  }else{body.style.whiteSpace='pre-wrap';body.textContent='Nutrition information has not been entered for this recipe yet. Tap Edit and add Calories, Protein, Carbohydrates, Fat, and Sugar to display the chart here.'}
+ const actions=document.createElement('div');actions.style.cssText='margin-top:12px';actions.append(nutritionButton('Calculate Nutrition from Ingredients',()=>calculateRecipeNutrition(host,r)),nutritionButton('Set / Change USDA API Key',manageNutritionKey));const status=document.createElement('p');status.className='muted small';status.style.cssText='margin-top:7px';status.textContent=nutritionApiKey()?'USDA FoodData Central is connected on this device.':'Add your free USDA API key to calculate nutrition.';actions.appendChild(status);body.appendChild(actions);
  sec.append(h,body);host.appendChild(sec);
 }
 function amountNumber(s){

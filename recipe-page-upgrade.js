@@ -21,29 +21,62 @@ async function loadOriginalImportModules(){
  if(!window.MRBRecipeTextParser||!window.MRBRecipeImportOCR)throw new Error('The original recipe importer did not initialize.');
 }
 function parseText(raw,images=[]){
- const source=String(raw||'').replace(/\r/g,'\n').replace(/[\u00a0\u200b]/g,' ');
- const heading=/\b(Description|Ingredients?|What you.?ll need|Directions?|Instructions?|Method|Steps|Preparation|How to make|Nutrition(?:\s+Chart|\s+Facts)?|Estimated Nutrition|Nutritional Information|Per Serving|Notes?|Tips|Storage|Source)\b\s*:?\s*/ig;
- const normalized=source.replace(heading,(whole,label)=>'\n'+label.replace(/:$/,'').trim()+'\n').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n');
- const parsed=window.MRBRecipeTextParser.parse(normalized);
+ const source=String(raw||'').replace(/\r/g,'\n').replace(/[\u00a0\u200b]/g,' ').replace(/[ \t]+\n/g,'\n');
+ const lines=source.split('\n').map(x=>x.trim()).filter(Boolean);
+ const buckets={before:[],description:[],ingredients:[],directions:[],nutrition:[],notes:[],source:[]};
+ let section='before';
+ const headings=[
+  [/^description\s*:?(.*)$/i,'description'],
+  [/^(?:ingredients?|what you.?ll need)\s*:?(.*)$/i,'ingredients'],
+  [/^(?:directions?|instructions?|method|steps|preparation|how to make)\s*:?(.*)$/i,'directions'],
+  [/^(?:nutrition(?:\s+chart|\s+facts)?|nutritional information|per serving)\s*:?(.*)$/i,'nutrition'],
+  [/^(?:notes?|tips|storage|grandma.?s tips)\s*:?(.*)$/i,'notes'],
+  [/^source\s*:?(.*)$/i,'source']
+ ];
+ const categoryLines=new Set(['baking','meals','cooking','sourdough','smoking','curing','sausage','jerky','brewing','wine','beer','beverages']);
+ for(let rawLine of lines){
+  let line=rawLine.replace(/^[•●▪◦·]+\s*/,'').trim();
+  if(!line)continue;
+  let found=null,tail='';
+  for(const [re,name] of headings){const m=line.match(re);if(m){found=name;tail=(m[1]||'').trim();break}}
+  if(found){
+   section=found;
+   if(tail){
+    // Some exported recipe PDFs repeat the Description label on the same line.
+    tail=tail.replace(/^description\s*: ?/i,'').trim();
+    if(tail)buckets[section].push(tail);
+   }
+   continue;
+  }
+  if(section==='before'&&categoryLines.has(line.toLowerCase()))continue;
+  if(section==='description'&&/^description\s*$/i.test(line))continue;
+  const bucket=buckets[section];
+  if(bucket[bucket.length-1]!==line)bucket.push(line);
+ }
+ const before=buckets.before;
+ const title=before.shift()||'Imported recipe';
+ const description=buckets.description.join(' ').trim()||before.join(' ').trim();
+ const ingredients=buckets.ingredients.join('\n').trim();
+ const directions=buckets.directions.join('\n').trim();
+ const nutrition=buckets.nutrition.join('\n').trim();
+ const notes=buckets.notes.concat(buckets.source).join('\n').trim();
  const url=(source.match(/https?:\/\/[^\s)]+/i)||[])[0]||'';
- const yieldMatch=source.match(/(?:Yield|Servings?)\s*:\s*([^\n]+)/i);
- const prep=source.match(/Prep(?:aration)? Time\s*:\s*([^\n]+)/i);
- const cook=source.match(/Cook Time\s*:\s*([^\n]+)/i);
- const total=source.match(/Total Time\s*:\s*([^\n]+)/i);
- const result={
-  title:parsed.title||'Imported recipe',
-  description:parsed.description||'',
-  ingredients:parsed.ingredients||'',
-  directions:parsed.directions||'',
-  source:url,
+ const yieldMatch=source.match(/(?:Yield|Servings?)\s*:?\s*([^\n]+)/i);
+ const prep=source.match(/Prep(?:aration)? Time\s*:?\s*([^\n]+)/i);
+ const cook=source.match(/Cook Time\s*:?\s*([^\n]+)/i);
+ const total=source.match(/Total Time\s*:?\s*([^\n]+)/i);
+ const categories=[];
+ if(/\bpizza\b/i.test(source))categories.push('Pizza');
+ if(/\bsourdough\b/i.test(source))categories.push('Sourdough');
+ if(!ingredients||!directions)throw new Error('The PDF was read, but I could not safely separate its Ingredients and Directions. Nothing was imported.');
+ return {
+  title,description,ingredients,directions,source:url,
   photo:images&&images[0]?images[0]:'',
-  nutrition:parsed.nutrition||'',
+  nutrition,
   yield:yieldMatch?yieldMatch[1].trim():'',
   times:[prep&&'Prep: '+prep[1].trim(),cook&&'Cook: '+cook[1].trim(),total&&'Total: '+total[1].trim()].filter(Boolean).join(' · '),
-  categories:parsed.categories||[]
+  categories
  };
- if(!result.ingredients||result.ingredients===normalized||!result.directions)throw new Error('The PDF text was read, but its recipe sections could not be separated safely. Nothing was imported.');
- return result;
 }
 async function pdfText(file){
  await loadOriginalImportModules();

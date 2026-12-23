@@ -144,7 +144,7 @@ function saveNutritionForRecipe(r,value){
  try{
   if(app==='kitchen'&&typeof persist==='function')persist();
   else if(app==='sourdough'&&typeof save==='function')save();
-  else if((app==='smoking'||app==='brewing')&&typeof getRecipes==='function'&&typeof setRecipes==='function')setRecipes(getRecipes());
+  else if((app==='smoking'||app==='brewing')&&typeof getRecipes==='function'&&typeof setRecipes==='function'){const list=getRecipes();const id=app==='smoking'?currentRecipeId:selectedBrewingRecipeId;const target=list.find(x=>String(x.id)===String(id));if(target)target.nutrition=value;setRecipes(list)}
  }catch(e){console.warn('Nutrition save failed',e)}
 }
 function nutritionButton(text,fn){
@@ -158,7 +158,7 @@ function ingredientQuantity(line){
  if(!m)return {food:line,grams:null,unit:''};
  const n=amountNumber(m[1]),u=(m[2]||'').toLowerCase();
  let grams=null;
- if(!u||/^g|gram/.test(u))grams=n;
+ if(/^g|gram/.test(u))grams=n;
  else if(u==='kg'||u.startsWith('kilo'))grams=n*1000;
  else if(u==='oz'||u.startsWith('ounce'))grams=n*28.3495;
  else if(['lb','lbs'].includes(u)||u.startsWith('pound'))grams=n*453.592;

@@ -29,7 +29,7 @@ function parseText(raw,images=[]){
   [/^description\s*:?(.*)$/i,'description'],
   [/^(?:ingredients?|what you.?ll need)\s*:?(.*)$/i,'ingredients'],
   [/^(?:directions?|instructions?|method|steps|preparation|how to make)\s*:?(.*)$/i,'directions'],
-  [/^(?:nutrition(?:\s+chart|\s+facts)?|nutritional information|per serving)\s*:?(.*)$/i,'nutrition'],
+  [/^(?:estimated nutrition|nutrition(?:\s+chart|\s+facts)?|nutritional information|per serving)\s*:?(.*)$/i,'nutrition'],
   [/^(?:notes?|tips|storage|grandma.?s tips)\s*:?(.*)$/i,'notes'],
   [/^source\s*:?(.*)$/i,'source']
  ];
@@ -40,6 +40,7 @@ function parseText(raw,images=[]){
   let found=null,tail='';
   for(const [re,name] of headings){const m=line.match(re);if(m){found=name;tail=(m[1]||'').trim();break}}
   if(found){
+   if(found==='nutrition'&&tail&&/^is\b/i.test(tail)){buckets[section].push(line);continue;}
    section=found;
    if(tail){
     // Some exported recipe PDFs repeat the Description label on the same line.
@@ -61,10 +62,10 @@ function parseText(raw,images=[]){
  const nutrition=buckets.nutrition.join('\n').trim();
  const notes=buckets.notes.concat(buckets.source).join('\n').trim();
  const url=(source.match(/https?:\/\/[^\s)]+/i)||[])[0]||'';
- const yieldMatch=source.match(/(?:Yield|Servings?)\s*:?\s*([^\n]+)/i);
- const prep=source.match(/Prep(?:aration)? Time\s*:?\s*([^\n]+)/i);
- const cook=source.match(/Cook Time\s*:?\s*([^\n]+)/i);
- const total=source.match(/Total Time\s*:?\s*([^\n]+)/i);
+ const yieldMatch=source.match(/(?:Yield|Servings?)\s*:?\s*([^|\n]+)/i);
+ const prep=source.match(/Prep(?:aration)?(?:\s+Time)?\s*:?\s*([^|\n]+)/i);
+ const cook=source.match(/Cook(?:ing)?(?:\s+Time)?\s*:?\s*([^|\n]+)/i);
+ const total=source.match(/Total(?:\s+Time)?\s*:?\s*([^|\n]+)/i);
  const categories=[];
  if(/\bpizza\b/i.test(source))categories.push('Pizza');
  if(/\bsourdough\b/i.test(source))categories.push('Sourdough');

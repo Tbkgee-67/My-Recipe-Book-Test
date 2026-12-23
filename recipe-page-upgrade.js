@@ -183,7 +183,7 @@ function ingredientQuantity(line){
    [/granulated sugar|white sugar|caster sugar/,200,12.5,4.2],[/active dry yeast|instant yeast|bread machine yeast|yeast/,120,7.5,2.5],
    [/brown sugar/,220,13.8,4.6],[/powdered sugar|icing sugar|confectioners/,120,7.5,2.5],
    [/rolled oats|oats/,90,5.6,1.9],[/cocoa powder/,85,5.3,1.8],
-   [/butter|margarine/,227,14.2,4.7],[/milk|buttermilk|cream/,240,15,5],
+   [/butter|margarine/,227,14.2,4.7],[/milk powder|dry milk/,120,7.5,2.5],[/milk|buttermilk|cream/,240,15,5],
    [/water|juice|broth|stock|wine|vinegar/,237,14.8,4.9],
    [/vegetable oil|olive oil|canola oil|coconut oil|oil/,218,13.6,4.5],
    [/honey|maple syrup/,340,21,7],[/kosher salt/,220,13.8,4.6],[/salt/,288,18,6],

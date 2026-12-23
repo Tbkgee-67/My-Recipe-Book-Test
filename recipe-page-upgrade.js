@@ -11,7 +11,7 @@ function normalize(r){
 }
 function parseText(raw){
  const lines=String(raw||'').replace(/\r/g,'\n').replace(/[\u00a0\u200b]/g,' ').split('\n').map(x=>x.replace(/[\t ]+/g,' ').trim()).filter(Boolean);
- const out={title:'',description:'',ingredients:'',directions:'',source:'',nutrition:'',yield:'',times:''};
+ const out={title:'',description:'',ingredients:'',directions:'',source:'',nutrition:'',yield:'',times:'',categories:[],type:''};
  const heading=/^(Description|Ingredients|Directions|Instructions|Method|Source|Estimated nutrition|Nutrition(?: chart| facts)?)\s*:?$/i;
  const sections={};let current='before';const before=[];
  for(const line of lines){

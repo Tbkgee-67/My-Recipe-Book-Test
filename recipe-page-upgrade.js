@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function normalize(r){
  if(!r||typeof r!=='object')r={};
- return {title:String(r.title||r.name||'Imported recipe'),description:String(r.description||''),ingredients:String(r.ingredients||''),directions:String(r.directions||r.instructions||r.method||''),source:String(r.websiteLink||r.websiteUrl||r.sourceUrl||r.sourceLink||r.source||''),photo:typeof r.photo==='string'?r.photo:'',categories:Array.isArray(r.categories)?r.categories:(r.category?[String(r.category)]:[]),type:String(r.type||''),section:String(r.section||''),yield:String(r.yield||r.servings||''),times:String(r.times||r.time||''),nutrition:typeof r.nutrition==='string'?r.nutrition:(r.nutrition?JSON.stringify(r.nutrition):'')};
+ return {title:String(r.title||r.name||'Imported recipe'),description:String(r.description||''),ingredients:String(r.ingredients||''),directions:String(r.directions||r.instructions||r.method||''),source:String(r.websiteLink||r.websiteUrl||r.sourceUrl||r.sourceLink||r.source||''),photo:typeof r.photo==='string'?r.photo:'',categories:Array.isArray(r.categories)?r.categories:(r.category?[String(r.category)]:[]),type:String(r.type||''),section:String(r.section||''),yield:String(r.yield||r.servings||''),times:String(r.times||r.time||''),nutrition:typeof (r.nutrition??r.nutritionFacts??r.nutritionChart)==='string'?(r.nutrition??r.nutritionFacts??r.nutritionChart):(r.nutrition??r.nutritionFacts??r.nutritionChart?JSON.stringify(r.nutrition??r.nutritionFacts??r.nutritionChart):'')};
 }
 function parseText(raw){
  const original=String(raw||'').replace(/\r/g,'\n').replace(/[\u00a0\u200b]/g,' ');
@@ -138,7 +138,7 @@ function nutritionValues(raw){
  return values;
 }
 function nutritionSection(host,r){
- if(!host||host.querySelector('[data-nutrition-upgrade]')||!r?.nutrition)return;
+ if(!host||host.querySelector('[data-nutrition-upgrade]'))return;
  const sec=document.createElement('section');sec.dataset.nutritionUpgrade='1';sec.className=app==='kitchen'?'detail':'recipe-section panel';
  const h=document.createElement('h3');h.textContent='Nutrition & Calories';const body=document.createElement('div');body.className='recipe-content';
  const values=nutritionValues(r.nutrition),labels=[['calories','Calories'],['protein','Protein'],['carbohydrates','Carbohydrates'],['fat','Fat'],['sugar','Sugar']];
@@ -149,7 +149,7 @@ function nutritionSection(host,r){
   present.forEach(([key,label])=>{const tr=document.createElement('tr'),th=document.createElement('th'),td=document.createElement('td');th.textContent=label;th.style.cssText='text-align:left;padding:8px;border-bottom:1px solid var(--line)';td.textContent=values[key];td.style.cssText='text-align:right;padding:8px;border-bottom:1px solid var(--line)';tr.append(th,td);table.appendChild(tr)});
   body.appendChild(table);
   const serving=document.createElement('p');serving.className='muted small';serving.textContent='Serving size: '+(r.servingSize||r.serving_size||r.yield||r.servings||'Not specified');body.appendChild(serving);
- }else{body.style.whiteSpace='pre-wrap';body.textContent=r.nutrition}
+ }else{body.style.whiteSpace='pre-wrap';body.textContent='Nutrition information has not been entered for this recipe yet. Tap Edit and add Calories, Protein, Carbohydrates, Fat, and Sugar to display the chart here.'}
  sec.append(h,body);host.appendChild(sec);
 }
 function amountNumber(s){

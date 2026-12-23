@@ -30,7 +30,11 @@ async function pdfText(file){
  pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
  const data=new Uint8Array(await file.arrayBuffer()),doc=await pdfjs.getDocument({data}).promise;
  const pages=[];
- for(let n=1;n<=doc.numPages;n++){const page=await doc.getPage(n),content=await page.getTextContent();pages.push(content.items.map(x=>x.str).join(' '))}
+ for(let n=1;n<=doc.numPages;n++){
+  const page=await doc.getPage(n),content=await page.getTextContent(),lines=[];
+  for(const item of content.items){const y=Math.round(item.transform?.[5]||0);let line=lines.find(x=>Math.abs(x.y-y)<=2);if(!line){line={y,text:''};lines.push(line)}line.text+=(line.text?' ':'')+item.str}
+  pages.push(lines.sort((a,b)=>b.y-a.y).map(x=>x.text).join('\\n'));
+ }
  const text=pages.join('\\n');
  if(!text.trim())throw new Error('This PDF has no selectable text. Please use a text-based PDF or paste the recipe into the form.');
  return text;

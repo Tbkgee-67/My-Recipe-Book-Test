@@ -10,28 +10,45 @@ function normalize(r){
  return {title:String(r.title||r.name||'Imported recipe'),description:String(r.description||''),ingredients:String(r.ingredients||''),directions:String(r.directions||r.instructions||r.method||''),source:String(r.websiteLink||r.websiteUrl||r.sourceUrl||r.sourceLink||r.source||''),photo:typeof r.photo==='string'?r.photo:'',categories:Array.isArray(r.categories)?r.categories:(r.category?[String(r.category)]:[]),type:String(r.type||''),section:String(r.section||''),yield:String(r.yield||r.servings||''),times:String(r.times||r.time||''),nutrition:typeof (r.nutrition??r.nutritionFacts??r.nutritionChart)==='string'?(r.nutrition??r.nutritionFacts??r.nutritionChart):(r.nutrition??r.nutritionFacts??r.nutritionChart?JSON.stringify(r.nutrition??r.nutritionFacts??r.nutritionChart):'')};
 }
 function parseText(raw){
- const lines=String(raw||'').replace(/\r/g,'\n').replace(/[\u00a0\u200b]/g,' ').split('\n').map(x=>x.replace(/[\t ]+/g,' ').trim()).filter(Boolean);
- const out={title:'',description:'',ingredients:'',directions:'',source:'',nutrition:'',yield:'',times:'',categories:[],type:''};
- const heading=/^(Description|Ingredients|Directions|Instructions|Method|Source|Estimated nutrition|Nutrition(?: chart| facts)?)\s*:?$/i;
- const sections={};let current='before';const before=[];
- for(const line of lines){
-  const h=line.match(heading);
-  if(h){const name=h[1].toLowerCase();current=name==='instructions'||name==='method'?'directions':name==='estimated nutrition'||name.startsWith('nutrition')?'nutrition':name;sections[current]??=[];continue}
-  (current==='before'?before:(sections[current]??=[])).push(line);
+ const text=String(raw||'').replace(/\r/g,'\n').replace(/[\u00a0\u200b]/g,' ').replace(/[ \t]+/g,' ').trim();
+ const headings=[
+  {key:'description',re:/\bDescription\b\s*:?/ig},
+  {key:'ingredients',re:/\bIngredients\b\s*:?/ig},
+  {key:'directions',re:/\b(?:Directions|Instructions|Method)\b\s*:?/ig},
+  {key:'source',re:/\bSource\b\s*:?/ig},
+  {key:'nutrition',re:/\b(?:Estimated nutrition|Nutrition(?:\s+Chart|\s+Facts)?)\b\s*:?/ig}
+ ];
+ const marks=[];
+ for(const h of headings){h.re.lastIndex=0;let m;while((m=h.re.exec(text))!==null)marks.push({key:h.key,start:m.index,end:h.re.lastIndex})}
+ marks.sort((a,b)=>a.start-b.start);
+ const unique=[],seen=new Set();
+ for(const m of marks){if(!seen.has(m.key)){seen.add(m.key);unique.push(m)}}
+ const ingredientMark=unique.find(m=>m.key==='ingredients'),directionMark=unique.find(m=>m.key==='directions');
+ if(!ingredientMark||!directionMark)throw new Error('Could not identify Ingredients and Directions in this PDF. Nothing was imported.');
+ const tidy=s=>String(s||'').replace(/^[\s:;,.•·\-\u007f\u0007]+|[\s:;,.•·\-\u007f\u0007]+$/g,'').replace(/\s+/g,' ').trim();
+ const before=tidy(text.slice(0,unique[0].start));
+ const titleMatch=before.match(/^(.+?)(?=\s+(?:Moist|A tender|A moist|A delicious|A soft|This recipe|This banana)\b)/i);
+ let title=titleMatch?tidy(titleMatch[1]):tidy(before.split(/[.!?]\s/)[0]);
+ if(title.length>75)title=title.split(/\s+/).slice(0,5).join(' ');
+ const out={title:title||'Imported recipe',description:'',ingredients:'',directions:'',source:'',nutrition:'',yield:'',times:'',categories:[],type:''};
+ const descMark=unique.find(m=>m.key==='description');
+ if(descMark){
+  const descEnd=unique.find(m=>m.start>descMark.start);
+  const lead=tidy(before.replace(out.title,''));
+  const desc=tidy(text.slice(descMark.end,descEnd?descEnd.start:text.length));
+  out.description=[lead,desc].filter(Boolean).join('\n\n');
+ }else out.description=tidy(before.replace(out.title,''));
+ for(let i=0;i<unique.length;i++){
+  const m=unique[i],next=unique[i+1],value=String(text.slice(m.end,next?next.start:text.length)).trim();
+  if(m.key==='ingredients')out.ingredients=value.split(/\s*[•·\u007f\u0007]\s*|\n/).map(tidy).filter(Boolean).join('\n');
+  if(m.key==='directions')out.directions=value.replace(/(?<!^)\s+(?=\d{1,2}\.\s)/g,'\n').trim();
+  if(m.key==='source')out.source=value.match(/https?:\/\/[^\s)]+/i)?.[0]||'';
+  if(m.key==='nutrition')out.nutrition=value;
  }
- const cleanBullet=s=>s.replace(/^[\u2022\u25aa\u25cf\u25e6\u007f\u0007]+\s*/,'').trim();
- const pre=before.map(cleanBullet).filter(Boolean);
- out.title=pre.shift()||'Imported recipe';
- out.description=[pre.join(' '),(sections.description||[]).join(' ')].filter(Boolean).join('\n\n').trim();
- out.ingredients=(sections.ingredients||[]).map(cleanBullet).join('\n').trim();
- out.directions=(sections.directions||[]).join('\n').trim();
- const sourceText=(sections.source||[]).join(' ');
- out.source=sourceText.match(/https?:\/\/[^\s)]+/i)?.[0]||'';
- out.nutrition=(sections.nutrition||[]).join('\n').trim();
- const yieldLine=lines.find(x=>/^(?:Yield|Servings?)\s*:/i.test(x));if(yieldLine)out.yield=yieldLine.replace(/^(?:Yield|Servings?)\s*:\s*/i,'');
- const prep=lines.find(x=>/^Prep(?:aration)? Time\s*:/i.test(x)),cook=lines.find(x=>/^Cook Time\s*:/i.test(x)),total=lines.find(x=>/^Total Time\s*:/i.test(x));
- out.times=[prep&&prep.replace(/^Prep(?:aration)? Time\s*:/i,'Prep:'),cook&&cook.replace(/^Cook Time\s*:/i,'Cook:'),total&&total.replace(/^Total Time\s*:/i,'Total:')].filter(Boolean).join(' · ');
- if(!out.ingredients||!out.directions)throw new Error('The PDF reader could not find both Ingredients and Directions sections. No recipe fields were changed.');
+ const yieldMatch=text.match(/(?:Yield|Servings?)\s*:\s*([^\n]+)/i);if(yieldMatch)out.yield=yieldMatch[1].trim();
+ const prep=text.match(/Prep(?:aration)? Time\s*:\s*([^\n]+)/i),cook=text.match(/Cook Time\s*:\s*([^\n]+)/i),total=text.match(/Total Time\s*:\s*([^\n]+)/i);
+ out.times=[prep&&'Prep: '+prep[1].trim(),cook&&'Cook: '+cook[1].trim(),total&&'Total: '+total[1].trim()].filter(Boolean).join(' · ');
+ if(!out.title||!out.ingredients||!out.directions)throw new Error('The PDF sections were incomplete. Nothing was imported.');
  return out;
 }
 async function pdfText(file){

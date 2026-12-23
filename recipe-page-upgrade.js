@@ -152,6 +152,26 @@ function addPrintButton(host,r,selector){
  const b=document.createElement('button');b.type='button';b.className=app==='kitchen'?'action':'btn';b.textContent='🖨 Print / Save PDF';b.dataset.printRecipe='1';b.addEventListener('click',()=>printRecipe(r));
  const target=selector?host.querySelector(selector):null;(target||host).appendChild(b);
 }
+function kitchenStyleDetail(host,r,kind){
+ if(!host||!r||host.dataset.kitchenLayout==='1')return;
+ const back=host.querySelector('.back');
+ const actions=host.querySelector('.recipe-actions')||host.querySelector('.toolbar');
+ const photo=r.photo||'';
+ host.innerHTML='';
+ if(back)host.appendChild(back);
+ if(photo){const img=document.createElement('img');img.src=photo;img.alt=r.title||r.name||'Recipe photo';img.style.cssText='width:100%;max-height:280px;object-fit:cover;border-radius:10px;margin:10px 0';host.appendChild(img)}
+ const title=document.createElement('h2');title.textContent=r.title||r.name||'Recipe';host.appendChild(title);
+ const desc=r.description||'';if(desc){const p=document.createElement('p');p.textContent=desc;host.appendChild(p)}
+ const meta=[r.yield||r.servings,r.times||r.time].filter(Boolean).join(' · ');if(meta){const p=document.createElement('p');p.className='muted';p.textContent=meta;host.appendChild(p)}
+ if(actions)host.appendChild(actions);
+ const add=(label,value)=>{if(!value||!String(value).trim())return;const h=document.createElement('h3');h.textContent=label;h.style.cssText='margin:18px 0 7px;color:var(--gold2,#e8c36d)';const body=document.createElement('div');body.className='bodytext';body.textContent=String(value);body.style.cssText='white-space:pre-wrap;line-height:1.6;padding-bottom:4px';host.append(h,body)};
+ add('Description',desc);
+ add('Ingredients',r.ingredients);
+ add('Directions',r.directions||r.instructions);
+ if(r.notes)add('Notes',r.notes);
+ const source=r.websiteLink||r.source||'';if(source){const h=document.createElement('h3');h.textContent='Source';h.style.cssText='margin:18px 0 7px;color:var(--gold2,#e8c36d)';const a=document.createElement('a');a.href=source;a.textContent=source;a.target='_blank';a.rel='noopener';a.style.cssText='color:var(--gold2,#e8c36d);overflow-wrap:anywhere';host.append(h,a)}
+ host.dataset.kitchenLayout='1';
+}
 function upgradeDetail(){
  if(app==='kitchen'){
   const r=typeof recipes!=='undefined'&&recipes.find(x=>x.id===currentId);const host=$('recipeDetail');if(!r||!host)return;
@@ -159,13 +179,13 @@ function upgradeDetail(){
   if(r.times&&!host.querySelector('[data-time-upgrade]')){const p=document.createElement('p');p.dataset.timeUpgrade='1';p.className='muted';p.textContent='Time: '+r.times;host.insertBefore(p,host.children[1]||null)}
  }else if(app==='sourdough'){
   const r=typeof selected!=='undefined'?selected:null,host=$('app');if(!r||!host||!host.querySelector('.recipeTitle'))return;
-  metaSection(host,r);nutritionSection(host,r);addPrintButton(host,r,'.toolbar');
+  kitchenStyleDetail(host,r,'sourdough');metaSection(host,r);nutritionSection(host,r);addPrintButton(host,r,'.toolbar');
  }else if(app==='smoking'){
   const r=typeof getRecipes==='function'?getRecipes().find(x=>String(x.id)===String(currentRecipeId)):null,host=$('recipeDetailBody');if(!r||!host)return;
-  metaSection(host,r);nutritionSection(host,r);addPrintButton(host,r,'.recipe-actions');
+  kitchenStyleDetail(host,r,'smoking');metaSection(host,r);nutritionSection(host,r);addPrintButton(host,r,'.recipe-actions');
  }else if(app==='brewing'){
   const r=typeof getRecipes==='function'?getRecipes().find(x=>String(x.id)===String(selectedBrewingRecipeId)):null,host=$('recipeDetailBody');if(!r||!host)return;
-  nutritionSection(host,r);addPrintButton(host,r,'.recipe-actions');
+  kitchenStyleDetail(host,r,'brewing');nutritionSection(host,r);addPrintButton(host,r,'.recipe-actions');
  }
 }
 function installHooks(){

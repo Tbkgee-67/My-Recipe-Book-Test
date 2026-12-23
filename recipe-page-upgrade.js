@@ -19,6 +19,7 @@ function parseText(raw){
   if(key==='nutrition chart'||key==='estimated nutrition'||key==='nutrition facts')key='nutrition';
   marks.push({key,start:m.index,end:marker.lastIndex});
  }
+ const tidy=s=>String(s||'').replace(/^[\s:;,.•·\-–—\u007f\u0007]+|[\s:;,.•·\-–—\u007f\u0007]+$/g,'').replace(/\s+/g,' ').trim();
  const compact=[];
  for(const item of marks){
   const previous=compact[compact.length-1];
@@ -30,7 +31,7 @@ function parseText(raw){
  const ingredientMark=marks.find(x=>x.key==='ingredients');
  const directionMark=marks.find(x=>x.key==='directions');
  if(!firstDescription||!ingredientMark||!directionMark)throw new Error('Could not identify the recipe section headings in this PDF. Nothing was imported.');
- const tidy=s=>String(s||'').replace(/^[\s:;,.•·\-–—\u007f\u0007]+|[\s:;,.•·\-–—\u007f\u0007]+$/g,'').replace(/\s+/g,' ').trim();
+
  let title=tidy(text.slice(0,firstDescription.start));
  title=title.replace(/\b(?:Baking|Cooking|Meals|Sourdough|Smoking|Curing|Brewing|Dessert|Bread|Breakfast|Lunch|Dinner)\s*$/i,'').trim();
  const out={title:title||'Imported recipe',description:'',ingredients:'',directions:'',source:'',nutrition:'',yield:'',times:'',categories:[],type:''};

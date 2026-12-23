@@ -155,6 +155,6 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape')back()});render();
 <script id="tbkWholeAppSwipeNavigation">
 (()=>{let x=0,y=0,tracking=false;const threshold=65,verticalLimit=85;const ignored='input,textarea,select,[contenteditable="true"]';document.addEventListener('touchstart',e=>{if(e.touches.length!==1){tracking=false;return}if(e.target&&e.target.closest&&e.target.closest(ignored)){tracking=false;return}x=e.touches[0].clientX;y=e.touches[0].clientY;tracking=true},{passive:true});document.addEventListener('touchend',e=>{if(!tracking)return;tracking=false;if(e.changedTouches.length!==1)return;const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(Math.abs(dx)<threshold||Math.abs(dy)>verticalLimit||Math.abs(dx)<Math.abs(dy)*1.25)return;if(dx>0)history.back();else history.forward()},{passive:true});})();
 </script>
-<script src="../../recipe-page-upgrade.js?v=19"></script>
+<script src="../../recipe-page-upgrade.js?v=20"></script>
 <script src="../../recipe-cook-mode.js?v=1"></script>
 </body></html>

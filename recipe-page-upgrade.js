@@ -10,17 +10,30 @@ function normalize(r){
  return {title:String(r.title||r.name||'Imported recipe'),description:String(r.description||''),ingredients:String(r.ingredients||''),directions:String(r.directions||r.instructions||r.method||''),source:String(r.websiteLink||r.websiteUrl||r.sourceUrl||r.sourceLink||r.source||''),photo:typeof r.photo==='string'?r.photo:'',categories:Array.isArray(r.categories)?r.categories:(r.category?[String(r.category)]:[]),type:String(r.type||''),section:String(r.section||''),yield:String(r.yield||r.servings||''),times:String(r.times||r.time||''),nutrition:typeof r.nutrition==='string'?r.nutrition:(r.nutrition?JSON.stringify(r.nutrition):'')};
 }
 function parseText(raw){
- const lines=String(raw||'').replace(/\r/g,'').split('\n'),out={title:'',description:'',ingredients:'',directions:'',source:'',nutrition:''};
- let section='description',desc=[];
- for(const line of lines){const t=line.trim();if(!t)continue;
-  if(/^ingredients?\s*:?$/i.test(t)){section='ingredients';continue}
-  if(/^(directions?|instructions?|method|steps|preparation)\s*:?$/i.test(t)){section='directions';continue}
-  if(/^(source|website|reference)\s*:?$/i.test(t)){section='source';continue}
-  if(/^(nutrition|nutrition facts|nutritional information)\s*:?$/i.test(t)){section='nutrition';continue}
-  if(!out.title){out.title=t;continue}
-  if(section==='description')desc.push(t);else if(section==='source')out.source+=(out.source?'\n':'')+t;else out[section]+=(out[section]?'\n':'')+t;
+ const text=String(raw||'').replace(/\r/g,' ').replace(/\s+/g,' ').replace(/©\s*\d{4}[^.]*?(?=https?:|$)/gi,' ').replace(/Scan for full recipe/gi,' ').trim();
+ const out={title:'',description:'',ingredients:'',directions:'',source:'',nutrition:'',yield:'',times:''};
+ const url=text.match(/https?:\/\/[^\s]+/i);if(url)out.source=url[0].replace(/[),.;]+$/,'');
+ const clean=text.replace(/https?:\/\/[^\s]+/ig,' ').replace(/Scan for full recipe/ig,' ').replace(/©\s*\d{4}.*$/i,' ').replace(/\s+/g,' ').trim();
+ const ing=clean.search(/\bIngredients\b/i),dir=clean.search(/\b(?:Instructions|Directions|Method)\b/i);
+ const author=clean.search(/\bAuthor\s*:/i);
+ if(author>0)out.title=clean.slice(0,author).trim();
+ else if(ing>0)out.title=clean.slice(0,ing).trim().split(/\s+(?=Servings:|Prep Time:|Cook Time:|Total Time:)/i)[0].trim();
+ out.title=out.title.replace(/\b(?:Scan for full recipe)\b/ig,'').trim()||'Imported recipe';
+ const meta=clean.match(/Servings:\s*(\d+\s*(?:people|servings)?)/i);if(meta)out.yield=meta[1].trim();
+ const prep=clean.match(/Prep Time:\s*([\d\s]+(?:mins?|minutes?))/i),cook=clean.match(/Cook Time:\s*([\d\s]+(?:hrs?|hours?|mins?|minutes?))/i),total=clean.match(/Total Time:\s*([\d\s]+(?:hrs?|hours?|mins?|minutes?))/i);
+ out.times=[prep&&'Prep '+prep[1],cook&&'Cook '+cook[1],total&&'Total '+total[1]].filter(Boolean).join(' · ');
+ if(ing>=0&&dir>ing){
+  let before=clean.slice(0,ing),after=clean.slice(ing+10,dir);
+  const intro=before.match(/(?:Total Time:\s*[^.]+\s+)?(This\s+.+)$/i);if(intro)out.description=intro[1].trim();
+  let section=after.replace(/^\s*:?\s*/,'').trim();
+  const starts=[...section.matchAll(/(?=(?:^|\s)(?:\d+\s*(?:\d+\/\d+)?|\d+\/\d+|[½¼¾⅓⅔⅛⅜⅝⅞])\s+)/g)].map(m=>m.index);
+  if(starts.length>1)out.ingredients=starts.map((p,i)=>section.slice(p,starts[i+1]??section.length).trim()).join('\n');
+  else out.ingredients=section;
  }
- out.description=desc.join(' ');if(!out.ingredients&&!out.directions)out.ingredients=String(raw||'').trim();return out;
+ if(dir>=0){let steps=clean.slice(dir+(/Instructions/i.test(clean.slice(dir,dir+20))?12:10)).trim();steps=steps.replace(/^\s*:?\s*/,'');out.directions=steps.replace(/\s+(?=\d+\.\s)/g,'\n').replace(/^(\d+)\.\s*/gm,'$1. ');}
+ const nutrition=clean.match(/Nutrition(?: Facts)?:\s*(.+)$/i);if(nutrition)out.nutrition=nutrition[1];
+ if(!out.ingredients&&!out.directions){out.description=clean;out.ingredients='';}
+ return out;
 }
 async function pdfText(file){
  if(!window.pdfjsLib){

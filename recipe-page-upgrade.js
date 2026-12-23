@@ -186,7 +186,7 @@ function ingredientQuantity(line){
    [/water|juice|broth|stock|wine|vinegar/,237,14.8,4.9],
    [/vegetable oil|olive oil|canola oil|coconut oil|oil/,218,13.6,4.5],
    [/honey|maple syrup/,340,21,7],[/kosher salt/,220,13.8,4.6],[/salt/,288,18,6],
-   [/baking powder|baking soda/,192,12,4],[/cornstarch|corn flour/,128,8,2.7],
+   [/baking powder|baking soda/,192,12,4],[/vital wheat gluten/,120,7.5,2.5],[/milk powder|dry milk/,120,7.5,2.5],[/cornstarch|corn flour/,128,8,2.7],
    [/shredded cheese|cheese|chocolate chips/,113,7,2.3],[/rice/,185,11.6,3.9],
    [/peanut butter/,258,16,5.3],[/sour cream|yogurt/,245,15.3,5.1]
   ];

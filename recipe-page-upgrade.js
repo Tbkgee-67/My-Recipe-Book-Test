@@ -22,8 +22,22 @@ function parseText(raw){
  }
  out.description=desc.join(' ');if(!out.ingredients&&!out.directions)out.ingredients=String(raw||'').trim();return out;
 }
+async function pdfText(file){
+ if(!window.pdfjsLib){
+  await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=resolve;s.onerror=()=>reject(new Error('Could not load the PDF reader. Check your internet connection and try again.'));document.head.appendChild(s)});
+ }
+ const pdfjs=window.pdfjsLib;
+ pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ const data=new Uint8Array(await file.arrayBuffer()),doc=await pdfjs.getDocument({data}).promise;
+ const pages=[];
+ for(let n=1;n<=doc.numPages;n++){const page=await doc.getPage(n),content=await page.getTextContent();pages.push(content.items.map(x=>x.str).join(' '))}
+ const text=pages.join('\\n');
+ if(!text.trim())throw new Error('This PDF has no selectable text. Please use a text-based PDF or paste the recipe into the form.');
+ return text;
+}
 async function readImport(file){
- const raw=await file.text();let parsed;
+ const isPdf=file.type==='application/pdf'||/\\.pdf$/i.test(file.name);
+ const raw=isPdf?await pdfText(file):await file.text();let parsed;
  try{parsed=JSON.parse(raw)}catch(e){return parseText(raw)}
  const list=Array.isArray(parsed)?parsed:(Array.isArray(parsed.recipes)?parsed.recipes:[parsed]);
  const candidate=list.find(x=>x&&(x.title||x.name||x.ingredients||x.directions||x.instructions));
@@ -41,9 +55,9 @@ function addImportControl(host,existingSelector){
  if(!host||host.querySelector('[data-recipe-import-control]'))return;
  const box=document.createElement('div');box.dataset.recipeImportControl='1';box.className='field';
  const button=document.createElement('button');button.type='button';button.className=app==='kitchen'?'action':'btn';button.textContent='📥 Import Recipe';
- const note=document.createElement('div');note.className='muted small';note.textContent='Load a recipe file into the form, review it, then save.';
+ const note=document.createElement('div');note.className='muted small';note.textContent='Choose a PDF, JSON, or text recipe. Review the imported fields, then save.';
  button.addEventListener('click',()=>{const existing=existingSelector&&$(existingSelector);if(existing){existing.click();return}box.querySelector('input[type=file]').click()});
- const input=document.createElement('input');input.type='file';input.accept='.json,.txt,.text,application/json,text/plain';input.style.display='none';
+ const input=document.createElement('input');input.type='file';input.accept='.pdf,application/pdf,.json,.txt,.text,application/json,text/plain';input.style.display='none';
  input.addEventListener('change',async()=>{const file=input.files&&input.files[0];if(!file)return;try{const r=await readImport(file);fillEditor(r);alert('Recipe loaded. Review the fields and tap Save Recipe.')}catch(e){alert('Could not import that recipe: '+(e.message||'Unsupported file.'))}finally{input.value=''}});
  box.append(button,note,input);host.insertBefore(box,host.firstChild);
 }

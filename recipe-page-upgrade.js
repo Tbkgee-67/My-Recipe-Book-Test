@@ -86,7 +86,7 @@ function addEditorExtras(){
  if(app==='kitchen'){
   const host=document.querySelector('#editor .detail');if(!host)return;
   if(!$('eTimes')){const f=field('Preparation / cooking time','eTimes','input');const anchor=$('eYield')?.closest('.field');(anchor?.parentNode||host).insertBefore(f,anchor?.nextSibling||null)}
-  if(!$('eNutrition')){const f=field('Nutrition (calories, protein, fat, sugar)','eNutrition');f.querySelector('textarea').placeholder='Calories: … kcal\nProtein: … g\nFat: … g\nSugar: … g';const save=host.querySelector('[onclick*="saveRecipe"]');host.insertBefore(f,save||null)}
+  if(!$('eNutrition')){const f=field('Nutrition (calories, protein, carbohydrates, fat, sugar)','eNutrition');f.querySelector('textarea').placeholder='Calories: … kcal\nProtein: … g\nFat: … g\nSugar: … g';const save=host.querySelector('[onclick*="saveRecipe"]');host.insertBefore(f,save||null)}
   addImportControl(host,null);
  }else if(app==='sourdough'){
   const host=$('app')?.querySelector('.card');if(!host||!$('rt'))return;
@@ -115,7 +115,7 @@ function nutritionSection(host,r){
  if(!host||host.querySelector('[data-nutrition-upgrade]')||!r?.nutrition)return;
  const sec=document.createElement('section');sec.dataset.nutritionUpgrade='1';sec.className=app==='kitchen'?'detail':'recipe-section panel';
  const h=document.createElement('h3');h.textContent='Nutrition';const body=document.createElement('div');body.className='recipe-content';
- const rows=[];String(r.nutrition).split(/\n/).forEach(line=>{const m=line.match(/^\s*(Calories|Protein|Fat|Sugar)\s*:\s*(.+)$/i);if(m)rows.push([m[1].charAt(0).toUpperCase()+m[1].slice(1),m[2].trim()])});
+ const rows=[];String(r.nutrition).split(/\n/).forEach(line=>{const m=line.match(/^\s*(Calories|Protein|Carbohydrates|Carbs|Fat|Sugar)\s*:\s*(.+)$/i);if(m)rows.push([m[1].charAt(0).toUpperCase()+m[1].slice(1),m[2].trim()])});
  if(rows.length){const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse';rows.forEach(([label,value])=>{const tr=document.createElement('tr');const th=document.createElement('th');th.textContent=label;th.style.cssText='text-align:left;padding:7px;border-bottom:1px solid var(--line)';const td=document.createElement('td');td.textContent=value;td.style.cssText='text-align:right;padding:7px;border-bottom:1px solid var(--line)';tr.append(th,td);table.appendChild(tr)});body.appendChild(table)}else{body.style.whiteSpace='pre-wrap';body.textContent=r.nutrition}
  sec.append(h,body);host.appendChild(sec);
 }

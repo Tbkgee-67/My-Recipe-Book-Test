@@ -125,13 +125,62 @@ function metaSection(host,r){
  const sec=document.createElement('section');sec.dataset.recipeMetaUpgrade='1';sec.className=app==='kitchen'?'detail':'recipe-section panel';
  const h=document.createElement('h3');h.textContent='Yield & timing';const body=document.createElement('div');body.className='recipe-content';body.textContent=parts.join(' · ');sec.append(h,body);host.appendChild(sec);
 }
+function nutritionValues(raw){
+ let text=String(raw||'').trim(),obj=null;
+ try{obj=JSON.parse(text)}catch(e){}
+ const aliases={calories:['calories','energy'],protein:['protein'],fat:['fat','total fat'],carbohydrates:['carbohydrates','carbs','total carbohydrate'],sugar:['sugar','sugars']};
+ const values={};
+ if(obj&&typeof obj==='object'){
+  for(const key of Object.keys(aliases)){const found=Object.keys(obj).find(k=>aliases[key].includes(k.toLowerCase()));if(found!==undefined)values[key]=String(obj[found]);}
+ }else{
+  for(const line of text.split(/\n/)){const m=line.match(/^\s*(Calories|Protein|Carbohydrates|Carbs|Fat|Total Fat|Sugar|Sugars)\s*[:\-]\s*(.+)$/i);if(m){const k=/^calories$/i.test(m[1])?'calories':/^protein$/i.test(m[1])?'protein':/^carb/i.test(m[1])?'carbohydrates':/^fat/i.test(m[1])?'fat':'sugar';values[k]=m[2].trim()}}
+ }
+ return values;
+}
 function nutritionSection(host,r){
  if(!host||host.querySelector('[data-nutrition-upgrade]')||!r?.nutrition)return;
  const sec=document.createElement('section');sec.dataset.nutritionUpgrade='1';sec.className=app==='kitchen'?'detail':'recipe-section panel';
- const h=document.createElement('h3');h.textContent='Nutrition';const body=document.createElement('div');body.className='recipe-content';
- const rows=[];String(r.nutrition).split(/\n/).forEach(line=>{const m=line.match(/^\s*(Calories|Protein|Carbohydrates|Carbs|Fat|Sugar)\s*:\s*(.+)$/i);if(m)rows.push([m[1].charAt(0).toUpperCase()+m[1].slice(1),m[2].trim()])});
- if(rows.length){const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse';rows.forEach(([label,value])=>{const tr=document.createElement('tr');const th=document.createElement('th');th.textContent=label;th.style.cssText='text-align:left;padding:7px;border-bottom:1px solid var(--line)';const td=document.createElement('td');td.textContent=value;td.style.cssText='text-align:right;padding:7px;border-bottom:1px solid var(--line)';tr.append(th,td);table.appendChild(tr)});body.appendChild(table)}else{body.style.whiteSpace='pre-wrap';body.textContent=r.nutrition}
+ const h=document.createElement('h3');h.textContent='Nutrition & Calories';const body=document.createElement('div');body.className='recipe-content';
+ const values=nutritionValues(r.nutrition),labels=[['calories','Calories'],['protein','Protein'],['carbohydrates','Carbohydrates'],['fat','Fat'],['sugar','Sugar']];
+ const present=labels.filter(([key])=>values[key]!==undefined);
+ if(present.length){
+  const note=document.createElement('p');note.className='muted small';note.textContent='Nutrition values as entered for one serving.';body.appendChild(note);
+  const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse';
+  present.forEach(([key,label])=>{const tr=document.createElement('tr'),th=document.createElement('th'),td=document.createElement('td');th.textContent=label;th.style.cssText='text-align:left;padding:8px;border-bottom:1px solid var(--line)';td.textContent=values[key];td.style.cssText='text-align:right;padding:8px;border-bottom:1px solid var(--line)';tr.append(th,td);table.appendChild(tr)});
+  body.appendChild(table);
+  const serving=document.createElement('p');serving.className='muted small';serving.textContent='Serving size: '+(r.servingSize||r.serving_size||r.yield||r.servings||'Not specified');body.appendChild(serving);
+ }else{body.style.whiteSpace='pre-wrap';body.textContent=r.nutrition}
  sec.append(h,body);host.appendChild(sec);
+}
+function amountNumber(s){
+ const x=String(s).trim(),m=x.match(/^(\d+)\s+(\d+)\/(\d+)$/);if(m)return +m[1]+(+m[2]/+m[3]);
+ const f=x.match(/^(\d+)\/(\d+)$/);if(f)return +f[1]/+f[2];
+ return Number(x);
+}
+function scaledAmount(n){return (Math.round(n*1000)/1000).toString()}
+function scaleIngredientLine(line,factor){
+ const re=/^(\s*)(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)(?=\s|$)/;
+ const m=String(line).match(re);if(!m)return line;
+ const n=amountNumber(m[2]);if(!Number.isFinite(n))return line;
+ return m[1]+scaledAmount(n*factor)+String(line).slice(m[0].length);
+}
+function scaleRecipeSection(host,r){
+ if(!host||host.querySelector('[data-recipe-scale]')||!r?.ingredients)return;
+ const heads=[...host.querySelectorAll('h3')],heading=heads.find(x=>x.textContent.trim().toLowerCase()==='ingredients');
+ if(!heading)return;
+ const body=heading.nextElementSibling;if(!body)return;
+ const original=String(r.ingredients),baseText=String(r.yield||r.servings||'');
+ const match=baseText.match(/\d+(?:\.\d+)?/),base=match?Math.max(.01,Number(match[0])):1;
+ const panel=document.createElement('div');panel.dataset.recipeScale='1';panel.style.cssText='margin:12px 0 8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2,transparent)';
+ const label=document.createElement('strong');label.textContent='Scale recipe';label.style.cssText='display:block;margin-bottom:8px;color:var(--gold2,var(--gold))';
+ const row=document.createElement('div');row.style.cssText='display:flex;gap:7px;flex-wrap:wrap;align-items:center';
+ const select=document.createElement('select');select.setAttribute('aria-label','Recipe scale');select.style.cssText='max-width:150px;min-width:110px;background:var(--bg,#171513);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px';
+ [['0.5','½×'],['0.75','¾×'],['1','1× Original'],['1.5','1½×'],['2','2×'],['3','3×'],['4','4×'],['custom','Custom']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;select.appendChild(o)});
+ const custom=document.createElement('input');custom.type='number';custom.min='.01';custom.step='any';custom.value='1';custom.placeholder='Multiplier';custom.setAttribute('aria-label','Custom multiplier');custom.style.cssText='width:105px;background:var(--bg,#171513);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;display:none';
+ const summary=document.createElement('div');summary.className='muted small';summary.style.cssText='margin-top:8px';
+ const render=()=>{let factor=select.value==='custom'?Number(custom.value):Number(select.value);if(!Number.isFinite(factor)||factor<=0){summary.textContent='Enter a multiplier greater than zero.';return}body.textContent=original.split(/\r?\n/).map(line=>scaleIngredientLine(line,factor)).join('\n');summary.textContent='Showing '+scaledAmount(base*factor)+' × the original yield. Original saved recipe is unchanged.'};
+ select.addEventListener('change',()=>{custom.style.display=select.value==='custom'?'inline-block':'none';render()});custom.addEventListener('input',render);
+ row.append(select,custom);panel.append(label,row,summary);heading.parentNode.insertBefore(panel,body);render();
 }
 function printRecipe(r){
  if(!r)return;
@@ -174,17 +223,17 @@ function kitchenStyleDetail(host,r,kind){
 function upgradeDetail(){
  if(app==='kitchen'){
   const r=typeof recipes!=='undefined'&&recipes.find(x=>x.id===currentId);const host=$('recipeDetail');if(!r||!host)return;
-  metaSection(host,r);nutritionSection(host,r);addPrintButton($('detail')?.querySelector('.sectionhead .actions')||host,r,null);
+  metaSection(host,r);nutritionSection(host,r);scaleRecipeSection(host,r);addPrintButton($('detail')?.querySelector('.sectionhead .actions')||host,r,null);
   if(r.times&&!host.querySelector('[data-time-upgrade]')){const p=document.createElement('p');p.dataset.timeUpgrade='1';p.className='muted';p.textContent='Time: '+r.times;host.insertBefore(p,host.children[1]||null)}
  }else if(app==='sourdough'){
   const r=typeof selected!=='undefined'?selected:null,host=$('app');if(!r||!host||!host.querySelector('.recipeTitle'))return;
-  kitchenStyleDetail(host,r,'sourdough');metaSection(host,r);nutritionSection(host,r);addPrintButton(host,r,'.toolbar');
+  kitchenStyleDetail(host,r,'sourdough');metaSection(host,r);nutritionSection(host,r);scaleRecipeSection(host,r);addPrintButton(host,r,'.toolbar');
  }else if(app==='smoking'){
   const r=typeof getRecipes==='function'?getRecipes().find(x=>String(x.id)===String(currentRecipeId)):null,host=$('recipeDetailBody');if(!r||!host)return;
-  kitchenStyleDetail(host,r,'smoking');metaSection(host,r);nutritionSection(host,r);addPrintButton(host,r,'.recipe-actions');
+  kitchenStyleDetail(host,r,'smoking');metaSection(host,r);nutritionSection(host,r);scaleRecipeSection(host,r);addPrintButton(host,r,'.recipe-actions');
  }else if(app==='brewing'){
   const r=typeof getRecipes==='function'?getRecipes().find(x=>String(x.id)===String(selectedBrewingRecipeId)):null,host=$('recipeDetailBody');if(!r||!host)return;
-  kitchenStyleDetail(host,r,'brewing');nutritionSection(host,r);addPrintButton(host,r,'.recipe-actions');
+  kitchenStyleDetail(host,r,'brewing');metaSection(host,r);nutritionSection(host,r);scaleRecipeSection(host,r);addPrintButton(host,r,'.recipe-actions');
  }
 }
 function installHooks(){

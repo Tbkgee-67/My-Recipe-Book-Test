@@ -22,7 +22,12 @@ async function loadOriginalImportModules(){
 }
 function parseText(raw,images=[]){
  const source=String(raw||'').replace(/\r/g,'\n').replace(/[\u00a0\u200b]/g,' ').replace(/[ \t]+\n/g,'\n');
- const lines=source.split('\n').map(x=>x.trim()).filter(Boolean);
+ // PDFs often return a whole page as one text line. Restore section boundaries
+ // before parsing, including when a heading follows the preceding text inline.
+ const sectionized=source
+  .replace(/\s+(?=(?:Description|Ingredients?|What you.?ll need|Directions?|Instructions?|Method|Steps|Preparation|How to make|Estimated nutrition|Nutrition(?: chart| facts)?|Nutritional information|Per serving|Notes?|Tips|Storage|Source)\b)/gi,'\n')
+  .replace(/\s+(Baking|Meals|Cooking|Sourdough|Smoking|Curing|Sausage|Jerky|Brewing|Wine|Beer|Beverages)\s+(?=Description\b)/gi,'\n$1\n');
+ const lines=sectionized.split('\n').map(x=>x.trim()).filter(Boolean);
  const buckets={before:[],description:[],ingredients:[],directions:[],nutrition:[],notes:[],source:[]};
  let section='before';
  const headings=[

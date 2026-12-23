@@ -21,13 +21,15 @@ async function loadOriginalImportModules(){
  if(!window.MRBRecipeTextParser||!window.MRBRecipeImportOCR)throw new Error('The original recipe importer did not initialize.');
 }
 function parseText(raw,images=[]){
- const parsed=window.MRBRecipeTextParser.parse(String(raw||''));
- const text=String(raw||'');
- const url=(text.match(/https?:\/\/[^\s)]+/i)||[])[0]||'';
- const yieldMatch=text.match(/(?:Yield|Servings?)\s*:\s*([^\n]+)/i);
- const prep=text.match(/Prep(?:aration)? Time\s*:\s*([^\n]+)/i);
- const cook=text.match(/Cook Time\s*:\s*([^\n]+)/i);
- const total=text.match(/Total Time\s*:\s*([^\n]+)/i);
+ const source=String(raw||'').replace(/\r/g,'\n').replace(/[\u00a0\u200b]/g,' ');
+ const heading=/\b(Description|Ingredients?|What you.?ll need|Directions?|Instructions?|Method|Steps|Preparation|How to make|Nutrition(?:\s+Chart|\s+Facts)?|Estimated Nutrition|Nutritional Information|Per Serving|Notes?|Tips|Storage|Source)\b\s*:?\s*/ig;
+ const normalized=source.replace(heading,(whole,label)=>'\n'+label.replace(/:$/,'').trim()+'\n').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n');
+ const parsed=window.MRBRecipeTextParser.parse(normalized);
+ const url=(source.match(/https?:\/\/[^\s)]+/i)||[])[0]||'';
+ const yieldMatch=source.match(/(?:Yield|Servings?)\s*:\s*([^\n]+)/i);
+ const prep=source.match(/Prep(?:aration)? Time\s*:\s*([^\n]+)/i);
+ const cook=source.match(/Cook Time\s*:\s*([^\n]+)/i);
+ const total=source.match(/Total Time\s*:\s*([^\n]+)/i);
  const result={
   title:parsed.title||'Imported recipe',
   description:parsed.description||'',
@@ -40,8 +42,7 @@ function parseText(raw,images=[]){
   times:[prep&&'Prep: '+prep[1].trim(),cook&&'Cook: '+cook[1].trim(),total&&'Total: '+total[1].trim()].filter(Boolean).join(' · '),
   categories:parsed.categories||[]
  };
- if(!result.ingredients||result.ingredients===text)throw new Error('The PDF text was read, but the Ingredients heading could not be identified. Nothing was imported.');
- if(!result.directions)throw new Error('The PDF text was read, but the Directions heading could not be identified. Nothing was imported.');
+ if(!result.ingredients||result.ingredients===normalized||!result.directions)throw new Error('The PDF text was read, but its recipe sections could not be separated safely. Nothing was imported.');
  return result;
 }
 async function pdfText(file){

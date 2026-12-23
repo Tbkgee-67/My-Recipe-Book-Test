@@ -315,4 +315,5 @@ function updateBrewingPhotoPreview(){const host=document.getElementById('brewing
 document.addEventListener('DOMContentLoaded',()=>{const input=document.getElementById('rPhotoFile');if(input)input.addEventListener('change',()=>{const file=input.files&&input.files[0];if(!file)return;if(!file.type.startsWith('image/')){alert('Please choose an image file.');input.value='';return}if(file.size>5*1024*1024){alert('Please choose an image smaller than 5 MB.');input.value='';return}const reader=new FileReader();reader.onload=()=>{currentRecipePhoto=String(reader.result||'');updateBrewingPhotoPreview()};reader.onerror=()=>alert('The image could not be loaded.');reader.readAsDataURL(file)});updateBrewingPhotoPreview()});
 </script>
 <script src="../../recipe-page-upgrade.js?v=3"></script>
+<script src="../../recipe-cook-mode.js?v=1"></script>
 </body></html>

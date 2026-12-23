@@ -160,12 +160,11 @@ function kitchenStyleDetail(host,r,kind){
  host.innerHTML='';
  if(back)host.appendChild(back);
  if(photo){const img=document.createElement('img');img.src=photo;img.alt=r.title||r.name||'Recipe photo';img.style.cssText='width:100%;max-height:280px;object-fit:cover;border-radius:10px;margin:10px 0';host.appendChild(img)}
- const title=document.createElement('h2');title.textContent=r.title||r.name||'Recipe';host.appendChild(title);
+ const title=document.createElement('h2');title.className='recipeTitle';title.textContent=r.title||r.name||'Recipe';host.appendChild(title);
  const desc=r.description||'';if(desc){const p=document.createElement('p');p.textContent=desc;host.appendChild(p)}
  const meta=[r.yield||r.servings,r.times||r.time].filter(Boolean).join(' · ');if(meta){const p=document.createElement('p');p.className='muted';p.textContent=meta;host.appendChild(p)}
  if(actions)host.appendChild(actions);
  const add=(label,value)=>{if(!value||!String(value).trim())return;const h=document.createElement('h3');h.textContent=label;h.style.cssText='margin:18px 0 7px;color:var(--gold2,#e8c36d)';const body=document.createElement('div');body.className='bodytext';body.textContent=String(value);body.style.cssText='white-space:pre-wrap;line-height:1.6;padding-bottom:4px';host.append(h,body)};
- add('Description',desc);
  add('Ingredients',r.ingredients);
  add('Directions',r.directions||r.instructions);
  if(r.notes)add('Notes',r.notes);

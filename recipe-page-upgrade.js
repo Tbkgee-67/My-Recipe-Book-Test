@@ -59,7 +59,7 @@ function addImportControl(host,existingSelector){
  if(!host||host.querySelector('[data-recipe-import-control]'))return;
  const box=document.createElement('div');box.dataset.recipeImportControl='1';box.className='field';
  const button=document.createElement('button');button.type='button';button.className=app==='kitchen'?'action':'btn';button.textContent='📥 Import Recipe';
- const note=document.createElement('div');note.className='muted small';note.textContent='Choose a PDF, JSON, or text recipe. Review the imported fields, then save.';
+ const note=document.createElement('div');note.className='muted small';note.textContent='Choose PDF, TXT, JSON, or a recipe image. Scanned PDFs and images use OCR. Review the imported fields, then save.';
  button.addEventListener('click',()=>{const existing=existingSelector&&$(existingSelector);if(existing){existing.click();return}box.querySelector('input[type=file]').click()});
  const input=document.createElement('input');input.type='file';input.accept='.pdf,application/pdf,.json,.txt,.text,application/json,text/plain';input.style.display='none';
  input.addEventListener('change',async()=>{const file=input.files&&input.files[0];if(!file)return;try{const r=await readImport(file);fillEditor(r);alert('Recipe loaded. Review the fields and tap Save Recipe.')}catch(e){alert('Could not import that recipe: '+(e.message||'Unsupported file.'))}finally{input.value=''}});

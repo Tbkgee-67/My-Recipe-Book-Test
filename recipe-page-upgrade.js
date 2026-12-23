@@ -180,7 +180,7 @@ function ingredientQuantity(line){
   const f=food.toLowerCase();
   const known=[
    [/all.?purpose flour|plain flour|bread flour|whole wheat flour|flour/,120,8,2.7],
-   [/granulated sugar|white sugar|caster sugar/,200,12.5,4.2],
+   [/granulated sugar|white sugar|caster sugar/,200,12.5,4.2],[/active dry yeast|instant yeast|bread machine yeast|yeast/,120,7.5,2.5],
    [/brown sugar/,220,13.8,4.6],[/powdered sugar|icing sugar|confectioners/,120,7.5,2.5],
    [/rolled oats|oats/,90,5.6,1.9],[/cocoa powder/,85,5.3,1.8],
    [/butter|margarine/,227,14.2,4.7],[/milk|buttermilk|cream/,240,15,5],
@@ -337,7 +337,7 @@ function nutritionSection(host,r){
  const values=nutritionValues(r.nutrition),labels=[['calories','Calories'],['protein','Protein'],['carbohydrates','Carbohydrates'],['fat','Fat'],['sugar','Sugar']];
  const present=labels.filter(([key])=>values[key]!==undefined);
  if(present.length){
-  const note=document.createElement('p');note.className='muted small';note.textContent='Nutrition values as entered for one serving.';body.appendChild(note);
+  const note=document.createElement('p');note.className='muted small';note.textContent='Estimated nutrition per serving.';body.appendChild(note);
   const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse';
   present.forEach(([key,label])=>{const tr=document.createElement('tr'),th=document.createElement('th'),td=document.createElement('td');th.textContent=label;th.style.cssText='text-align:left;padding:8px;border-bottom:1px solid var(--line)';td.textContent=values[key];td.style.cssText='text-align:right;padding:8px;border-bottom:1px solid var(--line)';tr.append(th,td);table.appendChild(tr)});
   body.appendChild(table);

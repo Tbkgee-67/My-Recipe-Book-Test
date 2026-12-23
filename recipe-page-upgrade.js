@@ -1,0 +1,151 @@
+/* TBK recipe-page upgrade: shared helpers for the isolated Studio test apps. */
+(()=>{'use strict';
+const path=location.pathname.toLowerCase();
+const app=path.includes('/kitchen/')?'kitchen':path.includes('/sourdough/')?'sourdough':path.includes('/smoking/')?'smoking':path.includes('/brewing/')?'brewing':'';
+if(!app)return;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function normalize(r){
+ if(!r||typeof r!=='object')r={};
+ return {title:String(r.title||r.name||'Imported recipe'),description:String(r.description||''),ingredients:String(r.ingredients||''),directions:String(r.directions||r.instructions||r.method||''),source:String(r.websiteLink||r.websiteUrl||r.sourceUrl||r.sourceLink||r.source||''),photo:typeof r.photo==='string'?r.photo:'',categories:Array.isArray(r.categories)?r.categories:(r.category?[String(r.category)]:[]),type:String(r.type||''),yield:String(r.yield||r.servings||''),times:String(r.times||r.time||''),nutrition:typeof r.nutrition==='string'?r.nutrition:(r.nutrition?JSON.stringify(r.nutrition):'')};
+}
+function parseText(raw){
+ const lines=String(raw||'').replace(/\r/g,'').split('\n'),out={title:'',description:'',ingredients:'',directions:'',source:'',nutrition:''};
+ let section='description',desc=[];
+ for(const line of lines){const t=line.trim();if(!t)continue;
+  if(/^ingredients?\s*:?$/i.test(t)){section='ingredients';continue}
+  if(/^(directions?|instructions?|method|steps|preparation)\s*:?$/i.test(t)){section='directions';continue}
+  if(/^(source|website|reference)\s*:?$/i.test(t)){section='source';continue}
+  if(/^(nutrition|nutrition facts|nutritional information)\s*:?$/i.test(t)){section='nutrition';continue}
+  if(!out.title){out.title=t;continue}
+  if(section==='description')desc.push(t);else if(section==='source')out.source+=(out.source?'\n':'')+t;else out[section]+=(out[section]?'\n':'')+t;
+ }
+ out.description=desc.join(' ');if(!out.ingredients&&!out.directions)out.ingredients=String(raw||'').trim();return out;
+}
+async function readImport(file){
+ const raw=await file.text();let parsed;
+ try{parsed=JSON.parse(raw)}catch(e){return parseText(raw)}
+ const list=Array.isArray(parsed)?parsed:(Array.isArray(parsed.recipes)?parsed.recipes:[parsed]);
+ const candidate=list.find(x=>x&&(x.title||x.name||x.ingredients||x.directions||x.instructions));
+ if(!candidate)throw new Error('No recipe was found in that file.');
+ return normalize(candidate);
+}
+function field(label,id,type='textarea'){
+ const wrap=document.createElement('div');wrap.className='field';
+ const l=document.createElement('label');l.textContent=label;l.htmlFor=id;
+ const el=document.createElement(type==='textarea'?'textarea':'input');el.id=id;
+ if(type!=='textarea')el.type='text';
+ wrap.append(l,el);return wrap;
+}
+function addImportControl(host,existingSelector){
+ if(!host||host.querySelector('[data-recipe-import-control]'))return;
+ const box=document.createElement('div');box.dataset.recipeImportControl='1';box.className='field';
+ const button=document.createElement('button');button.type='button';button.className=app==='kitchen'?'action':'btn';button.textContent='📥 Import Recipe';
+ const note=document.createElement('div');note.className='muted small';note.textContent='Load a recipe file into the form, review it, then save.';
+ button.addEventListener('click',()=>{const existing=existingSelector&&$(existingSelector);if(existing){existing.click();return}box.querySelector('input[type=file]').click()});
+ const input=document.createElement('input');input.type='file';input.accept='.json,.txt,.text,application/json,text/plain';input.style.display='none';
+ input.addEventListener('change',async()=>{const file=input.files&&input.files[0];if(!file)return;try{const r=await readImport(file);fillEditor(r);alert('Recipe loaded. Review the fields and tap Save Recipe.')}catch(e){alert('Could not import that recipe: '+(e.message||'Unsupported file.'))}finally{input.value=''}});
+ box.append(button,note,input);host.insertBefore(box,host.firstChild);
+}
+function setVal(id,v){const el=$(id);if(el)el.value=v??''}
+function fillEditor(r){
+ if(app==='kitchen'){
+  setVal('eTitle',r.title);setVal('eDescription',r.description);setVal('eIngredients',r.ingredients);setVal('eDirections',r.directions);setVal('eYield',r.yield);setVal('eTimes',r.times);setVal('eNutrition',r.nutrition);setVal('eSource',r.source);setVal('ePhoto',r.photo);
+  if($('eCategory'))$('eCategory').value=(r.categories||[]).join(', ');
+  if($('eSection')&&r.section)$('eSection').value=r.section==='Meals'?'Cooking':r.section;
+ }else if(app==='sourdough'){
+  if(typeof selected!=='undefined'&&selected){Object.assign(selected,{title:r.title,description:r.description,ingredients:r.ingredients,directions:r.directions,websiteLink:r.source,photo:r.photo,nutrition:r.nutrition,yield:r.yield,times:r.times,categories:r.categories.length?r.categories:selected.categories});}
+  if(typeof go==='function')go('edit',false);
+ }else{
+  setVal('rName',r.title);setVal('rDesc',r.description);setVal('rIngredients',r.ingredients);setVal('rDirections',r.directions);setVal('rSource',r.source);setVal('rYield',r.yield);setVal('rTimes',r.times);setVal('rNutrition',r.nutrition);
+  if($('rType')&&r.type)$('rType').value=r.type;
+  if(typeof currentRecipePhoto!=='undefined')currentRecipePhoto=r.photo;
+  if(app==='smoking'&&typeof updatePhotoPreview==='function')updatePhotoPreview();
+  if(app==='brewing'&&typeof updateBrewingPhotoPreview==='function')updateBrewingPhotoPreview();
+ }
+}
+function addEditorExtras(){
+ if(app==='kitchen'){
+  const host=document.querySelector('#editor .detail');if(!host)return;
+  if(!$('eTimes')){const f=field('Preparation / cooking time','eTimes','input');const anchor=$('eYield')?.closest('.field');(anchor?.parentNode||host).insertBefore(f,anchor?.nextSibling||null)}
+  if(!$('eNutrition')){const f=field('Nutrition (calories, protein, fat, sugar)','eNutrition');f.querySelector('textarea').placeholder='Calories: … kcal\nProtein: … g\nFat: … g\nSugar: … g';const save=host.querySelector('[onclick*="saveRecipe"]');host.insertBefore(f,save||null)}
+  addImportControl(host,null);
+ }else if(app==='sourdough'){
+  const host=$('app')?.querySelector('.card');if(!host||!$('rt'))return;
+  if(!$('ryield')){const f=field('Yield / servings','ryield','input');const anchor=$('rn')?.closest('.field');host.insertBefore(f,anchor||null)}
+  if(!$('rtimes')){const f=field('Preparation / fermentation / bake time','rtimes','input');const anchor=$('rn')?.closest('.field');host.insertBefore(f,anchor||null)}
+  if(!$('rnutrition')){const f=field('Nutrition (calories, protein, fat, sugar)','rnutrition');f.querySelector('textarea').placeholder='Calories: … kcal\nProtein: … g\nFat: … g\nSugar: … g';const save=host.querySelector('[onclick*="saveRecipe"]');host.insertBefore(f,save||null)}
+  addImportControl(host,null);
+  if(selected){setVal('ryield',selected.yield);setVal('rtimes',selected.times);setVal('rnutrition',selected.nutrition)}
+ }else{
+  const save=$('saveRecipeBtn')||document.querySelector('#recipeEditor [onclick*="saveRecipe"]')||document.querySelector('#recipes [onclick*="saveRecipe"]');
+  const host=save?.parentElement;if(!host)return;
+  if(!$('rYield')){const f=field('Yield / batch size','rYield','input');host.insertBefore(f,save)}
+  if(!$('rTimes')){const f=field('Preparation / fermentation / cook time','rTimes','input');host.insertBefore(f,save)}
+  if(!$('rNutrition')){const f=field('Nutrition (calories, protein, fat, sugar)','rNutrition');f.querySelector('textarea').placeholder='Calories: … kcal\nProtein: … g\nFat: … g\nSugar: … g';host.insertBefore(f,save)}
+  addImportControl(host,'recipeFile');
+ }
+}
+function nutritionSection(host,r){
+ if(!host||host.querySelector('[data-nutrition-upgrade]')||!r?.nutrition)return;
+ const sec=document.createElement('section');sec.dataset.nutritionUpgrade='1';sec.className=app==='kitchen'?'detail':'recipe-section panel';
+ const h=document.createElement('h3');h.textContent='Nutrition';const body=document.createElement('div');body.className='recipe-content';body.style.whiteSpace='pre-wrap';body.textContent=r.nutrition;sec.append(h,body);host.appendChild(sec);
+}
+function printRecipe(r){
+ if(!r)return;const title=r.title||r.name||'Recipe',source=r.websiteLink||r.source||'';
+ const w=window.open('','_blank');if(!w){alert('Allow pop-ups to print or save this recipe as a PDF.');return}
+ const section=(name,value)=>'<section><h2>'+esc(name)+'</h2><div>'+esc(value||'')+'</div></section>';
+ const photo=r.photo?'<img class="photo" src="'+esc(r.photo)+'" alt="'+esc(title)+'">':'';
+ const nutrition=r.nutrition?section('Nutrition chart',r.nutrition):'';
+ w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{font:15px Arial,sans-serif;color:#222;max-width:760px;margin:28px auto;padding:0 22px}h1{font:700 28px Georgia,serif;margin:0 0 8px}.photo{width:100%;max-height:360px;object-fit:cover;margin:12px 0 18px;border-radius:8px}section{margin:18px 0;break-inside:avoid}h2{font:700 18px Georgia,serif;border-bottom:1px solid #aaa;padding-bottom:5px}section div{white-space:pre-wrap;line-height:1.5}a{color:#174ea6;overflow-wrap:anywhere}.meta{color:#555;margin:4px 0 14px}@media print{body{margin:0 auto}.photo{max-height:300px}}</style></head><body><h1>'+esc(title)+'</h1><div class="meta">'+esc([r.yield||r.servings,r.times||r.time].filter(Boolean).join(' · '))+'</div>'+photo+section('Description',r.description)+section('Ingredients',r.ingredients)+section('Directions',r.directions||r.instructions)+section('Source',source?'<a href="'+esc(source)+'">'+esc(source)+'</a>':'')+nutrition+'<script>window.onload=()=>window.print()<\\/script></body></html>');
+ w.document.close();
+}
+function addPrintButton(host,r,selector){
+ if(!host||host.querySelector('[data-print-recipe]'))return;
+ const b=document.createElement('button');b.type='button';b.className=app==='kitchen'?'action':'btn';b.textContent='🖨 Print / Save PDF';b.dataset.printRecipe='1';b.addEventListener('click',()=>printRecipe(r));
+ const target=selector?host.querySelector(selector):null;(target||host).appendChild(b);
+}
+function upgradeDetail(){
+ if(app==='kitchen'){
+  const r=typeof recipes!=='undefined'&&recipes.find(x=>x.id===currentId);const host=$('recipeDetail');if(!r||!host)return;
+  nutritionSection(host,r);addPrintButton($('detail')?.querySelector('.sectionhead .actions')||host,r,null);
+  if(r.times&&!host.querySelector('[data-time-upgrade]')){const p=document.createElement('p');p.dataset.timeUpgrade='1';p.className='muted';p.textContent='Time: '+r.times;host.insertBefore(p,host.children[1]||null)}
+ }else if(app==='sourdough'){
+  const r=typeof selected!=='undefined'?selected:null,host=$('app');if(!r||!host||!host.querySelector('.recipeTitle'))return;
+  nutritionSection(host,r);addPrintButton(host,r,'.toolbar');
+ }else if(app==='smoking'){
+  const r=typeof getRecipes==='function'?getRecipes().find(x=>String(x.id)===String(currentRecipeId)):null,host=$('recipeDetailBody');if(!r||!host)return;
+  nutritionSection(host,r);addPrintButton(host,r,'.recipe-actions');
+ }else if(app==='brewing'){
+  const r=typeof getRecipes==='function'?getRecipes().find(x=>String(x.id)===String(selectedBrewingRecipeId)):null,host=$('recipeDetailBody');if(!r||!host)return;
+  nutritionSection(host,r);addPrintButton(host,r,'.recipe-actions');
+ }
+}
+function installHooks(){
+ if(app==='kitchen'){
+  const originalOpen=window.openRecipe;if(typeof originalOpen==='function'&&!originalOpen.__recipeUpgrade){const wrapped=function(id){originalOpen(id);setTimeout(upgradeDetail,0)};wrapped.__recipeUpgrade=true;window.openRecipe=wrapped;}
+  const originalSave=window.saveRecipe;if(typeof originalSave==='function'&&!originalSave.__recipeUpgrade){const wrapped=function(){const n=$('eNutrition')?.value||'',t=$('eTimes')?.value||'';originalSave();const r=typeof recipes!=='undefined'&&recipes.find(x=>x.id===currentId);if(r){r.nutrition=n;r.times=t;persist();window.openRecipe(currentId)}};wrapped.__recipeUpgrade=true;window.saveRecipe=wrapped;}
+  const originalEdit=window.editCurrent;if(typeof originalEdit==='function'&&!originalEdit.__recipeUpgrade){const wrapped=function(){originalEdit();const r=recipes.find(x=>x.id===currentId);setVal('eNutrition',r?.nutrition);setVal('eTimes',r?.times)};wrapped.__recipeUpgrade=true;window.editCurrent=wrapped;}
+  const originalNew=window.newRecipe;if(typeof originalNew==='function'&&!originalNew.__recipeUpgrade){const wrapped=function(){originalNew();setVal('eNutrition','');setVal('eTimes','')};wrapped.__recipeUpgrade=true;window.newRecipe=wrapped;}
+ }else if(app==='sourdough'){
+  const originalGo=window.go;if(typeof originalGo==='function'&&!originalGo.__recipeUpgrade){const wrapped=function(s,...args){const out=originalGo(s,...args);setTimeout(()=>{addEditorExtras();upgradeDetail()},0);return out};wrapped.__recipeUpgrade=true;window.go=wrapped;}
+  const originalSave=window.saveRecipe;if(typeof originalSave==='function'&&!originalSave.__recipeUpgrade){const wrapped=function(){if(typeof selected!=='undefined'&&selected){selected.nutrition=$('rnutrition')?.value||'';selected.yield=$('ryield')?.value||'';selected.times=$('rtimes')?.value||''}return originalSave()};wrapped.__recipeUpgrade=true;window.saveRecipe=wrapped;}
+ }else if(app==='smoking'){
+  const originalShow=window.show;if(typeof originalShow==='function'&&!originalShow.__recipeUpgrade){const wrapped=function(id,...args){const out=originalShow(id,...args);setTimeout(()=>{addEditorExtras();upgradeDetail()},0);return out};wrapped.__recipeUpgrade=true;window.show=wrapped;}
+  const originalSave=window.saveRecipe;if(typeof originalSave==='function'&&!originalSave.__recipeUpgrade){const wrapped=function(){const name=$('rName')?.value.trim(),id=typeof currentRecipeId!=='undefined'?currentRecipeId:null,n=$('rNutrition')?.value||'',y=$('rYield')?.value||'',t=$('rTimes')?.value||'';originalSave();const list=getRecipes(),r=list.find(x=>id!==null&&String(x.id)===String(id))||[...list].reverse().find(x=>x.name===name);if(r){r.nutrition=n;r.yield=y;r.times=t;setRecipes(list)}};wrapped.__recipeUpgrade=true;window.saveRecipe=wrapped;}
+  const originalEdit=window.editSmokingRecipe;if(typeof originalEdit==='function'&&!originalEdit.__recipeUpgrade){const wrapped=function(id){const out=originalEdit(id);const r=getRecipes().find(x=>String(x.id)===String(id));setVal('rNutrition',r?.nutrition);setVal('rYield',r?.yield);setVal('rTimes',r?.times);addEditorExtras();return out};wrapped.__recipeUpgrade=true;window.editSmokingRecipe=wrapped;}
+  const originalOpen=window.openSmokingRecipe;if(typeof originalOpen==='function'&&!originalOpen.__recipeUpgrade){const wrapped=function(id){const out=originalOpen(id);setTimeout(upgradeDetail,0);return out};wrapped.__recipeUpgrade=true;window.openSmokingRecipe=wrapped;}
+ }else if(app==='brewing'){
+  const originalShow=window.show;if(typeof originalShow==='function'&&!originalShow.__recipeUpgrade){const wrapped=function(id,...args){const out=originalShow(id,...args);setTimeout(()=>{addEditorExtras();upgradeDetail()},0);return out};wrapped.__recipeUpgrade=true;window.show=wrapped;}
+  const originalSave=window.saveRecipe;if(typeof originalSave==='function'&&!originalSave.__recipeUpgrade){const wrapped=function(){const name=$('rName')?.value.trim(),id=typeof currentRecipeId!=='undefined'?currentRecipeId:null,n=$('rNutrition')?.value||'',y=$('rYield')?.value||'',t=$('rTimes')?.value||'';originalSave();const list=getRecipes(),r=list.find(x=>id!==null&&String(x.id)===String(id))||[...list].reverse().find(x=>x.name===name);if(r){r.nutrition=n;r.yield=y;r.times=t;setRecipes(list)}};wrapped.__recipeUpgrade=true;window.saveRecipe=wrapped;}
+  const originalEdit=window.editRecipe;if(typeof originalEdit==='function'&&!originalEdit.__recipeUpgrade){const wrapped=function(id){const out=originalEdit(id);const r=getRecipes().find(x=>String(x.id)===String(id));setVal('rNutrition',r?.nutrition);setVal('rYield',r?.yield);setVal('rTimes',r?.times);addEditorExtras();return out};wrapped.__recipeUpgrade=true;window.editRecipe=wrapped;}
+  const originalOpen=window.openBrewingRecipe;if(typeof originalOpen==='function'&&!originalOpen.__recipeUpgrade){const wrapped=function(id,...args){const out=originalOpen(id,...args);setTimeout(upgradeDetail,0);return out};wrapped.__recipeUpgrade=true;window.openBrewingRecipe=wrapped;}
+ }
+}
+function boot(){
+ installHooks();addEditorExtras();
+ const root=app==='sourdough'?$('app'):app==='kitchen'?$('editor'):app==='smoking'?$('recipes'):$('recipes');
+ if(root&&'MutationObserver'in window){new MutationObserver(()=>{addEditorExtras();if(app==='sourdough'||app==='smoking'||app==='brewing')upgradeDetail()}).observe(root,{childList:true,subtree:true})}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();

@@ -230,6 +230,7 @@ async function calculateRecipeNutrition(host,r){
  const selected=[];
  try{
   for(let i=0;i<lines.length;i++){
+   if(/\b(to taste|as needed|for garnish)\b/i.test(lines[i]))continue;
    const parsed=ingredientQuantity(lines[i]);
    const searchTerm=parsed.food.replace(/\([^)]*\)/g,' ').replace(/,.*$/,'').replace(/\b(to taste|as needed|for garnish)\b/ig,' ').trim();
    if(!searchTerm||parsed.grams===0)continue;

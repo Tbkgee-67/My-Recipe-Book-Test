@@ -19,6 +19,13 @@ function parseText(raw){
   if(key==='nutrition chart'||key==='estimated nutrition'||key==='nutrition facts')key='nutrition';
   marks.push({key,start:m.index,end:marker.lastIndex});
  }
+ const compact=[];
+ for(const item of marks){
+  const previous=compact[compact.length-1];
+  if(previous&&previous.key===item.key&&tidy(text.slice(previous.end,item.start)).length<24){previous.end=item.end;continue}
+  compact.push({...item});
+ }
+ marks.length=0;marks.push(...compact);
  const firstDescription=marks.find(x=>x.key==='description');
  const ingredientMark=marks.find(x=>x.key==='ingredients');
  const directionMark=marks.find(x=>x.key==='directions');

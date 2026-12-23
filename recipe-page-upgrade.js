@@ -76,10 +76,11 @@ function showImportPreview(r){
   if(el.tagName==='TEXTAREA')el.rows=key==='ingredients'||key==='directions'?7:4;
   wrap.append(lab,el);panel.append(wrap);controls[key]=el;
  }
+ if(r.photo){const photo=document.createElement('img');photo.src=r.photo;photo.alt='Recipe photo extracted from PDF';photo.style.cssText='display:block;max-width:100%;max-height:220px;object-fit:contain;border-radius:10px;margin:10px 0';panel.insertBefore(photo,panel.children[2]||null);}
  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:10px;justify-content:flex-end;position:sticky;bottom:-18px;background:#211f1b;padding:12px 0 0';
  const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';cancel.className=app==='kitchen'?'action':'btn';cancel.onclick=()=>overlay.remove();
  const apply=document.createElement('button');apply.type='button';apply.textContent='Import into Recipe';apply.className=app==='kitchen'?'action primary':'btn primary';
- apply.onclick=()=>{const result={};for(const key of Object.keys(controls))result[key]=controls[key].value;if(!result.title.trim()||!result.ingredients.trim()||!result.directions.trim()){alert('Title, ingredients and directions are required. Please correct the preview first.');return}fillEditor(result);overlay.remove();alert('Recipe imported into the editor. Review it and tap Save Recipe.')};
+ apply.onclick=()=>{const result={photo:r.photo||'',categories:r.categories||[]};for(const key of Object.keys(controls))result[key]=controls[key].value;if(!result.title.trim()||!result.ingredients.trim()||!result.directions.trim()){alert('Title, ingredients and directions are required. Please correct the preview first.');return}fillEditor(result);overlay.remove();alert('Recipe imported into the editor. Review it and tap Save Recipe.')};
  actions.append(cancel,apply);panel.append(actions);overlay.append(panel);document.body.append(overlay);
 }
 function field(label,id,type='textarea'){

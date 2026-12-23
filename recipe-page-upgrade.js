@@ -13,25 +13,25 @@ function parseText(raw){
  const lines=String(raw||'').replace(/\r/g,'\n').replace(/[\u00a0\u200b]/g,' ').split('\n').map(x=>x.replace(/[\t ]+/g,' ').trim()).filter(Boolean);
  const out={title:'',description:'',ingredients:'',directions:'',source:'',nutrition:'',yield:'',times:''};
  const heading=/^(Description|Ingredients|Directions|Instructions|Method|Source|Estimated nutrition|Nutrition(?: chart| facts)?)\s*:?$/i;
- const sections={};let current='before',before=[];
+ const sections={};let current='before';const before=[];
  for(const line of lines){
   const h=line.match(heading);
   if(h){const name=h[1].toLowerCase();current=name==='instructions'||name==='method'?'directions':name==='estimated nutrition'||name.startsWith('nutrition')?'nutrition':name;sections[current]??=[];continue}
   (current==='before'?before:(sections[current]??=[])).push(line);
  }
- const stripBullet=s=>s.replace(/^[\\u2022\\u25aa\\u25cf\\u25e6\\u007f\\u0007]+\\s*/,'').trim();
- const pre=before.map(stripBullet).filter(Boolean);
+ const cleanBullet=s=>s.replace(/^[\u2022\u25aa\u25cf\u25e6\u007f\u0007]+\s*/,'').trim();
+ const pre=before.map(cleanBullet).filter(Boolean);
  out.title=pre.shift()||'Imported recipe';
  out.description=[pre.join(' '),(sections.description||[]).join(' ')].filter(Boolean).join('\n\n').trim();
- out.ingredients=(sections.ingredients||[]).map(stripBullet).join('\n').trim();
+ out.ingredients=(sections.ingredients||[]).map(cleanBullet).join('\n').trim();
  out.directions=(sections.directions||[]).join('\n').trim();
- const sourceLines=sections.source||[];
- const url=sourceLines.join(' ').match(/https?:\/\/[^\s)]+/i);
- out.source=url?url[0]:'';
+ const sourceText=(sections.source||[]).join(' ');
+ out.source=sourceText.match(/https?:\/\/[^\s)]+/i)?.[0]||'';
  out.nutrition=(sections.nutrition||[]).join('\n').trim();
  const yieldLine=lines.find(x=>/^(?:Yield|Servings?)\s*:/i.test(x));if(yieldLine)out.yield=yieldLine.replace(/^(?:Yield|Servings?)\s*:\s*/i,'');
  const prep=lines.find(x=>/^Prep(?:aration)? Time\s*:/i.test(x)),cook=lines.find(x=>/^Cook Time\s*:/i.test(x)),total=lines.find(x=>/^Total Time\s*:/i.test(x));
  out.times=[prep&&prep.replace(/^Prep(?:aration)? Time\s*:/i,'Prep:'),cook&&cook.replace(/^Cook Time\s*:/i,'Cook:'),total&&total.replace(/^Total Time\s*:/i,'Total:')].filter(Boolean).join(' · ');
+ if(!out.ingredients||!out.directions)throw new Error('The PDF reader could not find both Ingredients and Directions sections. No recipe fields were changed.');
  return out;
 }
 async function pdfText(file){
@@ -40,31 +40,58 @@ async function pdfText(file){
  }
  const pdfjs=window.pdfjsLib;
  pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
- const data=new Uint8Array(await file.arrayBuffer()),doc=await pdfjs.getDocument({data,disableFontFace:false,useSystemFonts:true}).promise;
+ const data=new Uint8Array(await file.arrayBuffer());
+ const doc=await pdfjs.getDocument({data,disableFontFace:false,useSystemFonts:true}).promise;
  const pages=[];
  for(let n=1;n<=doc.numPages;n++){
   const page=await doc.getPage(n),content=await page.getTextContent({includeMarkedContent:false});
   const items=content.items.filter(item=>item.str&&item.str.trim()).map(item=>({text:item.str,x:Number(item.transform?.[4]||0),y:Number(item.transform?.[5]||0)}));
-  items.sort((a,b)=>Math.abs(b.y-a.y)>2?b.y-a.y:a.x-b.x);
   const rows=[];
-  for(const item of items){let row=rows.find(r=>Math.abs(r.y-item.y)<=2);if(!row){row={y:item.y,items:[]};rows.push(row)}row.items.push(item)}
+  for(const item of items){
+   let row=rows.find(r=>Math.abs(r.y-item.y)<=2);
+   if(!row){row={y:item.y,items:[]};rows.push(row)}
+   row.items.push(item);
+  }
   rows.sort((a,b)=>b.y-a.y);
-  pages.push(rows.map(row=>row.items.sort((a,b)=>a.x-b.x).map(item=>item.text).join(' ').replace(/\\s+/g,' ').trim()).filter(Boolean).join('\\n'));
+  pages.push(rows.map(row=>row.items.sort((a,b)=>a.x-b.x).map(item=>item.text).join(' ').replace(/\s+/g,' ').trim()).filter(Boolean).join('\n'));
  }
- const extracted=pages.join('\\n').replace(/\\u0000/g,'').trim();
- if(!extracted)throw new Error('This PDF has no readable text. Please upload the PDF again or choose a text-based PDF.');
- const printable=(extracted.match(/[A-Za-z0-9]/g)||[]).length;
- if(printable<20)throw new Error('The PDF text could not be read reliably. The importer stopped rather than filling your recipe with scrambled text. Please send me the PDF so I can make it compatible.');
+ const extracted=pages.join('\n').replace(/\u0000/g,'').trim();
+ if(!extracted||!(extracted.match(/[A-Za-z0-9]/g)||[]).length)throw new Error('This PDF has no readable text. Please choose a text-based PDF or a scanned-PDF OCR option.');
  return extracted;
 }
 async function readImport(file){
- const isPdf=file.type==='application/pdf'||/\\.pdf$/i.test(file.name);
- const raw=isPdf?await pdfText(file):await file.text();let parsed;
- try{parsed=JSON.parse(raw)}catch(e){return parseText(raw)}
- const list=Array.isArray(parsed)?parsed:(Array.isArray(parsed.recipes)?parsed.recipes:[parsed]);
- const candidate=list.find(x=>x&&(x.title||x.name||x.ingredients||x.directions||x.instructions));
- if(!candidate)throw new Error('No recipe was found in that file.');
- return normalize(candidate);
+ const isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);
+ if(isPdf)return parseText(await pdfText(file));
+ const raw=await file.text();
+ try{
+  const parsed=JSON.parse(raw);
+  const list=Array.isArray(parsed)?parsed:(Array.isArray(parsed.recipes)?parsed.recipes:[parsed]);
+  const candidate=list.find(x=>x&&(x.title||x.name||x.ingredients||x.directions||x.instructions));
+  if(!candidate)throw new Error('No recipe was found in that file.');
+  return normalize(candidate);
+ }catch(e){if(e instanceof SyntaxError)return parseText(raw);throw e}
+}
+function showImportPreview(r){
+ const old=document.getElementById('recipeImportPreview');if(old)old.remove();
+ const overlay=document.createElement('div');overlay.id='recipeImportPreview';overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto';
+ const panel=document.createElement('div');panel.style.cssText='background:#211f1b;color:#f5f0e6;border:1px solid #665b48;border-radius:14px;padding:18px;width:min(720px,100%);max-height:92vh;overflow:auto';
+ const title=document.createElement('h2');title.textContent='Review imported recipe';panel.append(title);
+ const note=document.createElement('p');note.textContent='Check each field before importing. Nothing is added to your recipe collection until you choose Import.';panel.append(note);
+ const fields=[['Title','title'],['Description','description'],['Ingredients','ingredients'],['Directions','directions'],['Yield / servings','yield'],['Preparation / cooking time','times'],['Source URL','source'],['Nutrition','nutrition']];
+ const controls={};
+ for(const [label,key] of fields){
+  const wrap=document.createElement('div');wrap.style.margin='12px 0';
+  const lab=document.createElement('label');lab.textContent=label;lab.style.cssText='display:block;margin-bottom:5px;font-weight:600';
+  const el=(key==='title'||key==='yield'||key==='times'||key==='source')?document.createElement('input'):document.createElement('textarea');
+  el.value=r[key]||'';el.style.cssText='box-sizing:border-box;width:100%;padding:10px;border-radius:8px;border:1px solid #756b5c;background:#141311;color:#fff;font:inherit';
+  if(el.tagName==='TEXTAREA')el.rows=key==='ingredients'||key==='directions'?7:4;
+  wrap.append(lab,el);panel.append(wrap);controls[key]=el;
+ }
+ const actions=document.createElement('div');actions.style.cssText='display:flex;gap:10px;justify-content:flex-end;position:sticky;bottom:-18px;background:#211f1b;padding:12px 0 0';
+ const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';cancel.className=app==='kitchen'?'action':'btn';cancel.onclick=()=>overlay.remove();
+ const apply=document.createElement('button');apply.type='button';apply.textContent='Import into Recipe';apply.className=app==='kitchen'?'action primary':'btn primary';
+ apply.onclick=()=>{const result={};for(const key of Object.keys(controls))result[key]=controls[key].value;if(!result.title.trim()||!result.ingredients.trim()||!result.directions.trim()){alert('Title, ingredients and directions are required. Please correct the preview first.');return}fillEditor(result);overlay.remove();alert('Recipe imported into the editor. Review it and tap Save Recipe.')};
+ actions.append(cancel,apply);panel.append(actions);overlay.append(panel);document.body.append(overlay);
 }
 function field(label,id,type='textarea'){
  const wrap=document.createElement('div');wrap.className='field';
@@ -76,11 +103,11 @@ function field(label,id,type='textarea'){
 function addImportControl(host,existingSelector){
  if(!host||host.querySelector('[data-recipe-import-control]'))return;
  const box=document.createElement('div');box.dataset.recipeImportControl='1';box.className='field';
- const button=document.createElement('button');button.type='button';button.className=app==='kitchen'?'action':'btn';button.textContent='📥 Import Recipe';
- const note=document.createElement('div');note.className='muted small';note.textContent='Choose PDF, TXT, JSON, or a recipe image. Scanned PDFs and images use OCR. Review the imported fields, then save.';
- button.addEventListener('click',()=>{box.querySelector('input[type=file]').click()});
- const input=document.createElement('input');input.type='file';input.accept='.pdf,application/pdf,.json,.txt,.text,application/json,text/plain,image/*';input.style.display='none';
- input.addEventListener('change',async()=>{const file=input.files&&input.files[0];if(!file)return;try{const r=await readImport(file);fillEditor(r);alert('Recipe loaded. Review the fields and tap Save Recipe.')}catch(e){alert('Could not import that recipe: '+(e.message||'Unsupported file.'))}finally{input.value=''}});
+ const button=document.createElement('button');button.type='button';button.className=app==='kitchen'?'action':'btn';button.textContent='📥 Import PDF Recipe';
+ const note=document.createElement('div');note.className='muted small';note.textContent='Choose a text-based recipe PDF. Review and correct the extracted fields before importing.';
+ const input=document.createElement('input');input.type='file';input.accept='.pdf,application/pdf';input.style.display='none';
+ button.addEventListener('click',()=>input.click());
+ input.addEventListener('change',async()=>{const file=input.files&&input.files[0];if(!file)return;button.disabled=true;button.textContent='Reading PDF…';try{const recipe=await readImport(file);showImportPreview(recipe)}catch(e){alert('Could not read this PDF: '+(e.message||'Unsupported PDF.'))}finally{button.disabled=false;button.textContent='📥 Import PDF Recipe';input.value=''}});
  box.append(button,note,input);host.insertBefore(box,host.firstChild);
 }
 function setVal(id,v){const el=$(id);if(el)el.value=v??''}

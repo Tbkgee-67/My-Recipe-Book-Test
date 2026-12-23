@@ -53,16 +53,22 @@ async function pdfText(file){
  }
  const pdfjs=window.pdfjsLib;
  pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
- const data=new Uint8Array(await file.arrayBuffer()),doc=await pdfjs.getDocument({data}).promise;
+ const data=new Uint8Array(await file.arrayBuffer()),doc=await pdfjs.getDocument({data,disableFontFace:false,useSystemFonts:true}).promise;
  const pages=[];
  for(let n=1;n<=doc.numPages;n++){
-  const page=await doc.getPage(n),content=await page.getTextContent(),lines=[];
-  for(const item of content.items){const y=Math.round(item.transform?.[5]||0);let line=lines.find(x=>Math.abs(x.y-y)<=2);if(!line){line={y,text:''};lines.push(line)}line.text+=(line.text?' ':'')+item.str}
-  pages.push(lines.sort((a,b)=>b.y-a.y).map(x=>x.text).join('\n'));
+  const page=await doc.getPage(n),content=await page.getTextContent({includeMarkedContent:false});
+  const items=content.items.filter(item=>item.str&&item.str.trim()).map(item=>({text:item.str,x:Number(item.transform?.[4]||0),y:Number(item.transform?.[5]||0)}));
+  items.sort((a,b)=>Math.abs(b.y-a.y)>2?b.y-a.y:a.x-b.x);
+  const rows=[];
+  for(const item of items){let row=rows.find(r=>Math.abs(r.y-item.y)<=2);if(!row){row={y:item.y,items:[]};rows.push(row)}row.items.push(item)}
+  rows.sort((a,b)=>b.y-a.y);
+  pages.push(rows.map(row=>row.items.sort((a,b)=>a.x-b.x).map(item=>item.text).join(' ').replace(/\\s+/g,' ').trim()).filter(Boolean).join('\\n'));
  }
- const text=pages.join('\n');
- if(!text.trim())throw new Error('This PDF has no selectable text. Please use a text-based PDF or paste the recipe into the form.');
- return text;
+ const extracted=pages.join('\\n').replace(/\\u0000/g,'').trim();
+ if(!extracted)throw new Error('This PDF has no readable text. Please upload the PDF again or choose a text-based PDF.');
+ const printable=(extracted.match(/[A-Za-z0-9]/g)||[]).length;
+ if(printable<20)throw new Error('The PDF text could not be read reliably. The importer stopped rather than filling your recipe with scrambled text. Please send me the PDF so I can make it compatible.');
+ return extracted;
 }
 async function readImport(file){
  const isPdf=file.type==='application/pdf'||/\\.pdf$/i.test(file.name);

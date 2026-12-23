@@ -155,7 +155,13 @@ function ingredientLines(raw){
 }
 function ingredientQuantity(line){
  const raw=String(line||'').trim();
- const m=raw.match(/^\s*(?:(\d+(?:\.\d+)?)\s+)?(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*(g|grams?|kg|kilograms?|oz|ounces?|lb|lbs|pounds?|ml|millilit(?:er|re)s?|l|liters?|litres?|cups?|c|tbsp|tablespoons?|tb|tbs|tsp|teaspoons?|t|large|medium|small)?\s*(.*)$/i);
+ const plus=raw.match(/^(.+?)\s*\+\s*(.+)$/);
+ if(plus){
+  const left=ingredientQuantity(plus[1]),right=ingredientQuantity(plus[2]);
+  if(left.grams!==null&&right.grams!==null)return {food:right.food,grams:left.grams+right.grams,unit:'combined',quantity:null};
+  return {food:right.food,grams:null,unit:'combined',quantity:null};
+ }
+ const m=raw.match(/^\s*(?:(\d+(?:\.\d+)?)\s+)?(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*(g|grams?|kg|kilograms?|oz|ounces?|lb|lbs|pounds?|ml|millilit(?:er|re)s?|l|liters?|litres?|cups?|c|tbsp|tablespoons?|tb|tbs|tsp|teaspoons?|t|large|medium|small)?\.?\s*(.*)$/i);
  if(!m)return {food:raw,grams:null,unit:'',quantity:null};
  const multiplier=m[1]?Number(m[1]):1;
  const n=amountNumber(m[2])*multiplier;
@@ -230,7 +236,9 @@ async function calculateRecipeNutrition(host,r){
  const section=()=>host?.querySelector('[data-nutrition-upgrade] .recipe-content');
  const fail=message=>{const body=section();if(body){body.textContent=message;body.style.whiteSpace='normal'}};
  if(!key){fail('Add your USDA API key to calculate nutrition.');return}
- const lines=ingredientLines(r.ingredients);if(!lines.length){fail('No ingredient list was found for this recipe.');return}
+ const recipeTitle=String(r.title||r.name||'').trim().toLowerCase();
+ const lines=ingredientLines(r.ingredients).filter(line=>line.toLowerCase()!==recipeTitle&&!/^(ingredients?|pizza dough)$/i.test(line));
+ if(!lines.length){fail('No ingredient list was found for this recipe.');return}
  const selected=[];
  try{
   for(let i=0;i<lines.length;i++){

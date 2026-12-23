@@ -154,9 +154,9 @@ function ingredientLines(raw){
  return String(raw||'').split(/\r?\n/).map(x=>x.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').trim()).filter(x=>x.length>1);
 }
 function ingredientQuantity(line){
- const m=line.match(/^\s*(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*(g|gram(?:s)?|kg|kilogram(?:s)?|oz|ounce(?:s)?|lb|lbs|pound(?:s)?|ml|millilit(?:er|re)s?|l|liter(?:s)?|litre(?:s)?|cup(?:s)?|tbsp|tablespoon(?:s)?|tsp|teaspoon(?:s)?)?\s*(.*)$/i);
+ const m=line.match(/^\s*(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*(g|gram(?:s)?|kg|kilogram(?:s)?|oz|ounce(?:s)?|lb|lbs|pound(?:s)?|ml|millilit(?:er|re)s?|l|liter(?:s)?|litre(?:s)?|cup(?:s)?|tbsp|tablespoon(?:s)?|tsp|teaspoon(?:s)?|large|medium|small)?\s*(.*)$/i);
  if(!m)return {food:line,grams:null,unit:''};
- const n=amountNumber(m[1]),u=(m[2]||'').toLowerCase();
+ const n=amountNumber(m[1]),u=(m[2]||'').toLowerCase(),food=m[3].replace(/^\s*(?:of\s+)?/i,'').trim()||line;
  let grams=null;
  if(/^g|gram/.test(u))grams=n;
  else if(u==='kg'||u.startsWith('kilo'))grams=n*1000;
@@ -164,7 +164,45 @@ function ingredientQuantity(line){
  else if(['lb','lbs'].includes(u)||u.startsWith('pound'))grams=n*453.592;
  else if(u==='ml'||u.startsWith('millilit'))grams=n;
  else if(u==='l'||u.startsWith('liter')||u.startsWith('litre'))grams=n*1000;
- return {food:m[3].replace(/^\s*(?:of\s+)?/i,'').trim()||line,grams,unit:u,quantity:n};
+ else {
+  const f=food.toLowerCase();
+  const measure=(unit,per)=>{if(u===unit||u.startsWith(unit==='cup'?'cup':unit))return n*per};
+  const known=[
+   [/all.?purpose flour|plain flour|bread flour|whole wheat flour|flour/,120,8,2.7],
+   [/granulated sugar|white sugar|caster sugar/,200,12.5,4.2],
+   [/brown sugar/,220,13.8,4.6],[/powdered sugar|icing sugar|confectioners/,120,7.5,2.5],
+   [/rolled oats|oats/,90,5.6,1.9],[/cocoa powder/,85,5.3,1.8],
+   [/butter|margarine/,227,14.2,4.7],[/milk|buttermilk|cream/,240,15,5],
+   [/water|juice|broth|stock|wine|vinegar/,237,14.8,4.9],
+   [/vegetable oil|olive oil|canola oil|coconut oil|oil/,218,13.6,4.5],
+   [/honey|maple syrup/,340,21,7],[/salt/,288,18,6],
+   [/baking powder|baking soda/,192,12,4],[/cornstarch|corn flour/,128,8,2.7],
+   [/shredded cheese|cheese|chocolate chips/,113,7,2.3],[/rice/,185,11.6,3.9],
+   [/peanut butter/,258,16,5.3],[/sour cream|yogurt/,245,15.3,5.1]
+  ];
+  const match=known.find(([re])=>re.test(f));
+  if(match){
+   const [_,cup,tbsp,tsp]=match;
+   if(u.startsWith('cup'))grams=n*cup;
+   else if(u.startsWith('tbsp')||u.startsWith('tablespoon'))grams=n*tbsp;
+   else if(u.startsWith('tsp')||u.startsWith('teaspoon'))grams=n*tsp;
+  }
+  if(grams===null&&/^(?:large|medium|small)$/.test(u)){
+   const factor=u==='large'?1:u==='medium'?.85:.7;
+   if(/egg/.test(f))grams=n*50*factor;
+   else if(/banana/.test(f))grams=n*118*factor;
+   else if(/lemon|lime/.test(f))grams=n*60*factor;
+   else if(/apple/.test(f))grams=n*182*factor;
+  }
+  if(grams===null&&/^\d/.test(m[1])&&/\beggs?\b/i.test(food)&&!u)grams=n*50;
+ }
+ return {food,grams,unit:u,quantity:n};
+}
+function nutritionMatchScore(query,description){
+ const clean=s=>String(s||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>2&&!['fresh','raw','chopped','sliced','diced','large','medium','small','organic'].includes(w));
+ const q=[...new Set(clean(query))],d=new Set(clean(description));
+ if(!q.length)return 0;
+ return q.filter(w=>d.has(w)).length/q.length;
 }
 async function usdaJson(url,options){
  const response=await fetch(url,options);
@@ -186,11 +224,16 @@ async function calculateRecipeNutrition(host,r){
    const result=await usdaJson('https://api.nal.usda.gov/fdc/v1/foods/search?api_key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:searchTerm,pageSize:5,dataType:['Foundation','SR Legacy','Survey (FNDDS)']})});
    const foods=result.foods||[];
    if(!foods.length){alert('No USDA match found for: '+lines[i]+'. Calculation stopped; no nutrition was saved.');return}
-   const choices=foods.map((f,j)=>(j+1)+'. '+f.description+' ['+(f.dataType||'Food')+']').join('\n');
-   const answer=prompt('Ingredient '+(i+1)+' of '+lines.length+':\n'+lines[i]+'\n\nChoose the closest USDA food match by number:\n'+choices+'\n\nEnter 1-'+foods.length+'. Cancel stops the calculation.', '1');
-   if(answer===null)return;
-   const choice=Number(answer)-1;
-   if(!Number.isInteger(choice)||choice<0||choice>=foods.length){alert('That match number was not valid. Calculation stopped.');return}
+   const ranked=foods.map((food,index)=>({food,index,score:nutritionMatchScore(searchTerm,food.description)})).sort((a,b)=>b.score-a.score);
+   let choice=ranked[0]?.index??0;
+   const confident=ranked[0]?.score>=0.66&&(ranked.length===1||ranked[0].score-ranked[1].score>=0.15);
+   if(!confident){
+    const choices=foods.map((f,j)=>(j+1)+'. '+f.description+' ['+(f.dataType||'Food')+']').join('\n');
+    const answer=prompt('Please confirm the USDA match for ingredient '+(i+1)+' of '+lines.length+':\n'+lines[i]+'\n\nChoose the closest food match:\n'+choices+'\n\nEnter 1-'+foods.length+'. Cancel stops the calculation.', String(choice+1));
+    if(answer===null)return;
+    choice=Number(answer)-1;
+    if(!Number.isInteger(choice)||choice<0||choice>=foods.length){alert('That match number was not valid. Calculation stopped.');return}
+   }
    let grams=parsed.grams;
    if(grams===null){
     const entered=prompt('How many grams does this ingredient amount weigh?\n'+lines[i]+'\n\nUse a kitchen scale or a reliable ingredient-specific conversion. Enter grams; cancel to stop.', '');

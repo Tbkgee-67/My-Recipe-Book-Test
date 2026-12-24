@@ -140,6 +140,6 @@ window.addEventListener('popstate',e=>{const st=e.state;if(st&&st.kitchenStudio)
 <script id="kitchenRecipePhotoUpload">
 document.addEventListener('DOMContentLoaded',()=>{const input=document.getElementById('ePhotoFile'),url=document.getElementById('ePhoto'),preview=document.getElementById('ePhotoPreview');if(!input||!url)return;const showPreview=()=>{if(!preview)return;preview.innerHTML='';if(url.value){const img=document.createElement('img');img.src=url.value;img.alt='Recipe photo preview';img.style.cssText='display:block;width:100%;max-height:160px;object-fit:cover;border-radius:10px;margin-top:8px';preview.appendChild(img)}};input.addEventListener('change',()=>{const file=input.files&&input.files[0];if(!file)return;if(!file.type.startsWith('image/')){alert('Please choose an image file.');input.value='';return}if(file.size>5*1024*1024){alert('Please choose an image smaller than 5 MB.');input.value='';return}const reader=new FileReader();reader.onload=()=>{url.value=String(reader.result||'');showPreview()};reader.onerror=()=>alert('The image could not be loaded.');reader.readAsDataURL(file)});url.addEventListener('input',showPreview);showPreview()});
 </script>
-<script src="../../recipe-page-upgrade.js?v=34"></script>
+<script src="../../recipe-page-upgrade.js?v=35"></script>
 <script src="../../recipe-cook-mode.js?v=2"></script>
 </body></html>

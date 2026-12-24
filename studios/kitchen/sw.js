@@ -1,5 +1,5 @@
 // kitchen-studio-cache-v2-20261220 — offline cache and controlled app updates.
-const CACHE_NAME = "kitchen-studio-cache-v4-20261223-inline-heading-parser";
+const CACHE_NAME = "kitchen-studio-cache-v5-20261223-recipe-import-cleanup";
 self.addEventListener("install", () => {
   // The app's Update Now notice controls when the waiting worker activates.
 });

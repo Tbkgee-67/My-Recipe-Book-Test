@@ -288,15 +288,17 @@ function ingredientQuantity(line){
   if(left.grams!==null&&right.grams!==null)return {food:right.food,grams:left.grams+right.grams,unit:'combined',quantity:null};
   return {food:right.food,grams:null,unit:'combined',quantity:null};
  }
- const m=raw.match(/^\s*(?:(\d+(?:\.\d+)?)\s+)?(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*(g|grams?|kg|kilograms?|oz|ounces?|lb|lbs|pounds?|ml|millilit(?:er|re)s?|l|liters?|litres?|cups?|c|tbsp|tablespoons?|tb|tbs|tsp|teaspoons?|t|large|medium|small)?\.?\s*(.*)$/i);
+ const m=raw.match(/^\s*(?:(\d+(?:\.\d+)?)\s+)?(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*(g|grams?|kg|kilograms?|oz|ounces?|lb|lbs|pounds?|ml|millilit(?:er|re)s?|l|liters?|litres?|cups?|c|tbsp|tablespoons?|tb|tbs|tsp|teaspoons?|t|sticks?|large|medium|small)?\.?\s*(.*)$/i);
  if(!m)return {food:raw,grams:null,unit:'',quantity:null};
  const multiplier=m[1]?Number(m[1]):1;
  const n=amountNumber(m[2])*multiplier;
  let u=(m[3]||'').toLowerCase();
  if(u==='c')u='cup';if(['t','tb','tbs'].includes(u))u='tbsp';
+ if(app==='kitchen'&&u.startsWith('stick'))u='stick';
  const food=m[4].replace(/^\s*(?:of\s+)?/i,'').trim()||raw;
  let grams=null;
- if(/^g|gram/.test(u))grams=n;
+ if(app==='kitchen'&&u==='stick'&&/butter|margarine/i.test(food))grams=n*113.4;
+ else if(/^g|gram/.test(u))grams=n;
  else if(u==='kg'||u.startsWith('kilo'))grams=n*1000;
  else if(u==='oz'||u.startsWith('ounce'))grams=n*28.3495;
  else if(['lb','lbs'].includes(u)||u.startsWith('pound'))grams=n*453.592;
@@ -306,8 +308,9 @@ function ingredientQuantity(line){
   const f=food.toLowerCase();
   const known=[
    [/all.?purpose flour|plain flour|bread flour|whole wheat flour|flour/,120,8,2.7],
-   [/granulated sugar|white sugar|caster sugar/,200,12.5,4.2],[/active dry yeast|instant yeast|bread machine yeast|yeast/,120,7.5,2.5],
-   [/brown sugar/,220,13.8,4.6],[/powdered sugar|icing sugar|confectioners/,120,7.5,2.5],
+   [/granulated sugar|white sugar|caster sugar|\\bsugar\\b/,200,12.5,4.2],[/active dry yeast|instant yeast|bread machine yeast|yeast/,120,7.5,2.5],
+   [/brown sugar/,220,13.8,4.6],
+   [/cinnamon/,132,8.25,2.75],[/powdered sugar|icing sugar|confectioners/,120,7.5,2.5],
    [/rolled oats|oats/,90,5.6,1.9],[/cocoa powder/,85,5.3,1.8],
    [/butter|margarine/,227,14.2,4.7],[/milk powder|dry milk/,120,7.5,2.5],[/milk|buttermilk|cream/,240,15,5],
    [/water|juice|broth|stock|wine|vinegar/,237,14.8,4.9],

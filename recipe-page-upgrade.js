@@ -21,6 +21,47 @@ async function loadOriginalImportModules(){
  if(!window.MRBRecipeTextParser||!window.MRBRecipeImportOCR)throw new Error('The original recipe importer did not initialize.');
 }
 function parseText(raw,images=[]){
+ if(app!=='kitchen'){
+  const legacySource=String(raw||'').replace(/\r/g,'\n').replace(/[\u00a0\u200b]/g,' ').replace(/[ \t]+\n/g,'\n');
+  const legacySectionized=legacySource
+   .replace(/\s+(?=(?:Description|Ingredients?|What you.?ll need|Directions?|Instructions?|Method|Steps|Preparation|How to make|Estimated nutrition|Nutrition(?: chart| facts)?|Nutritional information|Per serving|Notes?|Tips|Storage|Source)\b)/gi,'\n')
+   .replace(/\s+(Baking|Meals|Cooking|Sourdough|Smoking|Curing|Sausage|Jerky|Brewing|Wine|Beer|Beverages)\s+(?=Description\b)/gi,'\n$1\n');
+  const legacyLines=legacySectionized.split('\n').map(x=>x.trim()).filter(Boolean);
+  const legacyBuckets={before:[],description:[],ingredients:[],directions:[],nutrition:[],notes:[],source:[]};
+  let legacySection='before';
+  const legacyHeadings=[
+   [/^description\s*:?(.*)$/i,'description'],
+   [/^(?:ingredients?|what you.?ll need)\s*:?(.*)$/i,'ingredients'],
+   [/^(?:directions?|instructions?|method|steps|preparation|how to make)\s*:?(.*)$/i,'directions'],
+   [/^(?:estimated nutrition|nutrition(?:\s+chart|\s+facts)?|nutritional information|per serving)\s*:?(.*)$/i,'nutrition'],
+   [/^(?:notes?|tips|storage|grandma.?s tips)\s*:?(.*)$/i,'notes'],
+   [/^source\s*:?(.*)$/i,'source']
+  ];
+  const legacyCategories=new Set(['baking','meals','cooking','sourdough','smoking','curing','sausage','jerky','brewing','wine','beer','beverages']);
+  for(let rawLine of legacyLines){
+   let line=rawLine.replace(/^[•●▪◦·]+\s*/,'').trim();if(!line)continue;
+   let found=null,tail='';
+   for(const [re,name] of legacyHeadings){const m=line.match(re);if(m){found=name;tail=(m[1]||'').trim();break}}
+   if(found){if(found==='nutrition'&&tail&&/^is\b/i.test(tail)){legacyBuckets[legacySection].push(line);continue;}legacySection=found;if(tail){tail=tail.replace(/^description\s*: ?/i,'').trim();if(tail)legacyBuckets[legacySection].push(tail);}continue;}
+   if(legacySection==='before'&&legacyCategories.has(line.toLowerCase()))continue;
+   if(legacySection==='description'&&/^description\s*$/i.test(line))continue;
+   const bucket=legacyBuckets[legacySection];if(bucket[bucket.length-1]!==line)bucket.push(line);
+  }
+  const legacyBefore=legacyBuckets.before,title=legacyBefore.shift()||'Imported recipe';
+  const description=legacyBuckets.description.join(' ').trim()||legacyBefore.join(' ').trim();
+  const ingredients=legacyBuckets.ingredients.join('\n').trim();
+  const directions=legacyBuckets.directions.join('\n').trim();
+  const nutrition=legacyBuckets.nutrition.join('\n').trim();
+  const notes=legacyBuckets.notes.concat(legacyBuckets.source).join('\n').trim();
+  const url=(legacySource.match(/https?:\/\/[^\s)]+/i)||[])[0]||'';
+  const yieldMatch=legacySource.match(/(?:Yield|Servings?)\s*:?\s*([^|\n]+)/i);
+  const prep=legacySource.match(/Prep(?:aration)?(?:\s+Time)?\s*:?\s*([^|\n]+)/i);
+  const cook=legacySource.match(/Cook(?:ing)?(?:\s+Time)?\s*:?\s*([^|\n]+)/i);
+  const total=legacySource.match(/Total(?:\s+Time)?\s*:?\s*([^|\n]+)/i);
+  const categories=[];if(/\bpizza\b/i.test(legacySource))categories.push('Pizza');if(/\bsourdough\b/i.test(legacySource))categories.push('Sourdough');
+  if(!ingredients||!directions)throw new Error('The PDF was read, but I could not safely separate its Ingredients and Directions. Nothing was imported.');
+  return {title,description,ingredients,directions,source:url,photo:images&&images[0]?images[0]:'',nutrition,yield:yieldMatch?yieldMatch[1].trim():'',times:[prep&&'Prep: '+prep[1].trim(),cook&&'Cook: '+cook[1].trim(),total&&'Total: '+total[1].trim()].filter(Boolean).join(' · '),categories};
+ }
  const source=String(raw||'').replace(/\r/g,'\n').replace(/[\u00a0\u200b]/g,' ').replace(/[ \t]+\n/g,'\n');
  const sectionized=source
   .replace(/\s+(?=(?:Description|Ingredients?|What you.?ll need|Directions?|Instructions?|Method|Steps|Preparation|How to make|Estimated nutrition|Nutrition(?: chart| facts)?|Nutritional information|Per serving|Notes?|Tips|Storage|Source)\b)/gi,'\n')

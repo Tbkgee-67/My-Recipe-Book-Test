@@ -1,5 +1,5 @@
 // kitchen-studio-cache-v2-20261220 — offline cache and controlled app updates.
-const CACHE_NAME = "kitchen-studio-cache-v10-20261223-nuts-fruit-nutrition";
+const CACHE_NAME = "kitchen-studio-cache-v11-20261224-import-nutrition";
 self.addEventListener("install", () => {
   // The app's Update Now notice controls when the waiting worker activates.
 });

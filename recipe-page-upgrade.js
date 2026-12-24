@@ -260,7 +260,7 @@ function addEditorExtras(){
 }
 function metaSection(host,r){
  if(!host||host.querySelector('[data-recipe-meta-upgrade]'))return;
- const parts=[];if(r?.yield||r?.servings)parts.push('Yield: '+(r.yield||r.servings));if(r?.times||r?.time)parts.push('Time: '+normalizeRecipeTimes(r.times||r.time));
+ const parts=[];const yieldText=cleanRecipeYield(r?.yield||r?.servings);if(yieldText)parts.push('Yield: '+yieldText);const timeText=normalizeRecipeTimes(recipeTimeSource(r));if(timeText)parts.push('Time: '+timeText);
  if(!parts.length)return;
  const sec=document.createElement('section');sec.dataset.recipeMetaUpgrade='1';sec.className=app==='kitchen'?'detail':'recipe-section panel';
  const h=document.createElement('h3');h.textContent='Yield & timing';const body=document.createElement('div');body.className='recipe-content';body.textContent=parts.join(' · ');sec.append(h,body);host.appendChild(sec);
@@ -487,8 +487,16 @@ function manageNutritionKey(){
  if(value===null)return;
  try{if(value.trim())localStorage.setItem('tbk_usda_fdc_api_key',value.trim());else localStorage.removeItem('tbk_usda_fdc_api_key');alert(value.trim()?'USDA API key saved on this device.':'Saved USDA API key removed.')}catch(e){alert('This browser would not allow the key to be saved.')}
 }
+function cleanRecipeYield(raw){
+ return String(raw||'').trim().replace(/\s+(?=(?:Prep(?:aration)?(?:\s+Time)?|Time|Bake|Cook(?:ing)?(?:\s+Time)?|Oven|Total)\s*:).*/i,'').replace(/[·|;, ]+$/g,'').trim();
+}
+function recipeTimeSource(r){
+ const raw=String(r?.yield||'');
+ const embedded=raw.match(/\s+(?=(?:Prep(?:aration)?(?:\s+Time)?|Time|Bake|Cook(?:ing)?(?:\s+Time)?|Oven)\s*:)(.*)$/i);
+ return r?.times||r?.time||(embedded?embedded[1]:'');
+}
 function recipeServingInfo(r){
- const raw=String(r?.yield||r?.servings||r?.servingSize||r?.serving_size||'').trim();
+ const raw=cleanRecipeYield(r?.yield||r?.servings||r?.servingSize||r?.serving_size||'');
  let m=raw.match(/(?:yield|serves?|makes?|servings?)\s*[:=-]?\s*(\d+(?:\.\d+)?)(?:\s+(.+))?/i);
  if(!m)m=raw.match(/^(\d+(?:\.\d+)?)\s+(.+)$/i);
  if(!m&&/^\d+(?:\.\d+)?$/.test(raw))m=[raw,raw,'servings'];
@@ -571,7 +579,7 @@ function printRecipe(r){
  const sourceSection='<section><h2>Source</h2><div>'+(source?'<a href="'+esc(source)+'">'+esc(source)+'</a>':'Not provided')+'</div></section>';
  const photo=r.photo?'<img class="photo" src="'+esc(r.photo)+'" alt="'+esc(title)+'">':'';
  const nutrition=r.nutrition?section('Nutrition chart',r.nutrition):'';
- const meta=[r.yield||r.servings,normalizeRecipeTimes(r.times||r.time)].filter(Boolean).join(' · ');
+ const meta=[cleanRecipeYield(r.yield||r.servings),normalizeRecipeTimes(recipeTimeSource(r))].filter(Boolean).join(' · ');
  const autoPrint='<script>window.onload=function(){window.print()}</script>';
  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{font:15px Arial,sans-serif;color:#222;max-width:760px;margin:28px auto;padding:0 22px}h1{font:700 28px Georgia,serif;margin:0 0 8px}.photo{width:100%;max-height:360px;object-fit:cover;margin:12px 0 18px;border-radius:8px}section{margin:18px 0;break-inside:avoid}h2{font:700 18px Georgia,serif;border-bottom:1px solid #aaa;padding-bottom:5px}section div{white-space:pre-wrap;line-height:1.5}a{color:#174ea6;overflow-wrap:anywhere}.meta{color:#555;margin:4px 0 14px}@media print{body{margin:0 auto}.photo{max-height:300px}}</style></head><body><h1>'+esc(title)+'</h1><div class="meta">'+esc(meta)+'</div>'+photo+section('Description',r.description)+section('Ingredients',r.ingredients)+section('Directions',r.directions||r.instructions)+sourceSection+nutrition+autoPrint+'</body></html>');
  w.document.close();

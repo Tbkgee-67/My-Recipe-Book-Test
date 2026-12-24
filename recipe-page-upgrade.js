@@ -12,7 +12,7 @@ function normalize(r){
 function extractRecipeMeta(source){
  const text=String(source||'');
  const yieldMatch=text.match(/(?:Yield|Servings?)\s*:?\s*(.*?)(?=\s+(?:Prep(?:aration)?(?:\s+Time)?|Time|Bake|Cook(?:ing)?|Oven)\s*:?|[|;\n]|$)/i);
- const capture=(label,stops)=>{const re=new RegExp('\\b'+label+'\\s*:?\\s*(.*?)(?=\\s+(?:'+stops+')\\s*:?|[|;\\n]|$)','i');const m=text.match(re);return m&&m[1]?m[1].trim():''};
+ const capture=(label,stops)=>{const re=new RegExp('\\b'+label+'\\s*:?\\s*(.*?)(?=\\s+(?:'+stops+')\\s*:?|[|;\\n]|$)','i');const m=text.match(re);return m&&m[1]?m[1].trim().replace(/[·|;, ]+$/g,''):''};
  const prep=capture('Prep(?:aration)?(?:\\s+Time)?','Bake|Cook(?:ing)?|Oven|Total|Time');
  const bake=capture('Bake','Oven|Total|Time');
  const cook=capture('Cook(?:ing)?(?:\\s+Time)?','Oven|Total|Time');

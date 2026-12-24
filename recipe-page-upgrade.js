@@ -72,11 +72,7 @@ function parseText(raw,images=[]){
   const notes=legacyBuckets.notes.concat(legacyBuckets.source).join('\n').trim();
   const url=(legacySource.match(/https?:\/\/[^\s)]+/i)||[])[0]||'';
   const extractedMeta=extractRecipeMeta(legacySource);
-  const yieldMatch=legacySource.match(/(?:Yield|Servings?)\s*:?\s*([^|\n]+)/i);
-  const prep=legacySource.match(/Prep(?:aration)?(?:\s+Time)?\s*:?\s*([^|\n]+)/i);
-  const cook=legacySource.match(/Cook(?:ing)?(?:\s+Time)?\s*:?\s*([^|\n]+)/i);
-  const total=legacySource.match(/Total(?:\s+Time)?\s*:?\s*([^|\n]+)/i);
-  const categories=[];if(/\bpizza\b/i.test(legacySource))categories.push('Pizza');if(/\bsourdough\b/i.test(legacySource))categories.push('Sourdough');
+const categories=[];if(/\bpizza\b/i.test(legacySource))categories.push('Pizza');if(/\bsourdough\b/i.test(legacySource))categories.push('Sourdough');
   if(!ingredients||!directions)throw new Error('The PDF was read, but I could not safely separate its Ingredients and Directions. Nothing was imported.');
   return {title,description,ingredients,directions,source:url,photo:images&&images[0]?images[0]:'',nutrition,yield:extractedMeta.yield,times:extractedMeta.times,categories};
  }
@@ -158,11 +154,7 @@ function parseText(raw,images=[]){
  const notes=buckets.notes.concat(buckets.source).join('\n').trim();
  const url=(source.match(/https?:\/\/[^\s)]+/i)||[])[0]||'';
  const extractedMeta=extractRecipeMeta(source);
- const yieldMatch=source.match(/(?:Yield|Servings?)\s*:?\s*([^|\n]+)/i);
- const prep=source.match(/Prep(?:aration)?(?:\s+Time)?\s*:?\s*([^|\n]+)/i);
- const cook=source.match(/Cook(?:ing)?(?:\s+Time)?\s*:?\s*([^|\n]+)/i);
- const total=source.match(/Total(?:\s+Time)?\s*:?\s*([^|\n]+)/i);
- const categories=[];
+const categories=[];
  if(/\bpizza\b/i.test(source))categories.push('Pizza');
  if(/\bsourdough\b/i.test(source))categories.push('Sourdough');
  if(!ingredients||!directions)throw new Error('The PDF was read, but I could not safely separate its Ingredients and Directions. Nothing was imported.');
@@ -305,7 +297,9 @@ function ingredientQuantity(line,perUnitMultiplier=1){
  const per=raw.match(/\((½|¼|¾|⅓|⅔|⅛|⅜|⅝|⅞|\d+(?:\.\d+)?|\d+\/\d+)\s*(tsp|teaspoons?|tbsp|tablespoons?|g|grams?|ml)\s+per\s+(?:compartment|mould|cup)\)/i);
  if(per){
   const qty=fractionMap[per[1]]||per[1],food=raw.replace(/\s*\([^)]*\)/g,'').replace(/,\s*for\b.*$/i,'').trim();
-  return ingredientQuantity(qty+' '+per[2]+' '+food,perUnitMultiplier);
+  const parsed=ingredientQuantity(qty+' '+per[2]+' '+food);
+  if(parsed.grams!==null)parsed.grams*=Math.max(1,Number(perUnitMultiplier)||1);
+  return parsed;
  }
  const plus=raw.match(/^(.+?)\s*\+\s*(.+)$/);
  if(plus){
@@ -575,6 +569,7 @@ function kitchenStyleDetail(host,r,kind){
 function upgradeDetail(){
  if(app==='kitchen'){
   const r=typeof recipes!=='undefined'&&recipes.find(x=>x.id===currentId);const host=$('recipeDetail');if(!r||!host)return;
+  [...host.children].filter(el=>el.tagName==='P'&&/^Yield:/i.test(el.textContent.trim())).forEach(el=>el.remove());
   metaSection(host,r);nutritionSection(host,r);queueAutomaticNutrition(host,r);scaleRecipeSection(host,r);addPrintButton($('detail')?.querySelector('.sectionhead .actions')||host,r,null);
   if(r.times&&!host.querySelector('[data-time-upgrade]')){const p=document.createElement('p');p.dataset.timeUpgrade='1';p.className='muted';p.textContent='Time: '+r.times;host.insertBefore(p,host.children[1]||null)}
  }else if(app==='sourdough'){

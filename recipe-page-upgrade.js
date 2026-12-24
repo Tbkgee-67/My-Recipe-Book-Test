@@ -318,7 +318,7 @@ function ingredientQuantity(line){
    [/honey|maple syrup/,340,21,7],[/kosher salt/,220,13.8,4.6],[/salt/,288,18,6],
    [/baking powder|baking soda/,192,12,4],[/vital wheat gluten/,120,7.5,2.5],[/milk powder|dry milk/,120,7.5,2.5],[/cornstarch|corn flour/,128,8,2.7],
    [/shredded cheese|cheese|chocolate chips/,113,7,2.3],[/rice/,185,11.6,3.9],
-   [/peanut butter/,258,16,5.3],[/sour cream|yogurt/,245,15.3,5.1]
+   [/peanut butter/,258,16,5.3],[/vanilla extract/,4.2,0.26,0.09],[/walnuts?/,120,7.5,2.5],[/raisins?/,165,10.3,3.4],[/sour cream|yogurt/,245,15.3,5.1]
   ];
   const match=known.find(([re])=>re.test(f));
   if(match){const [_,cup,tbsp,tsp]=match;
@@ -399,6 +399,8 @@ function localNutritionProfile(food){
   [/bacon/,541,37,1.4,42,0],
   [/salmon/,208,20.4,0,13.4,0],
   [/shrimp/,99,24,0.2,0.3,0],
+  [/walnuts?/,654,15.2,13.7,65.2,2.6],
+  [/raisins?/,299,3.1,79.2,0.5,59.2],
   [/black pepper|cinnamon|paprika|oregano|basil|thyme|rosemary|cumin|chili powder|seasoning|spice/,250,10,50,5,2],
   [/vanilla extract/,288,0.1,12.7,0.1,12.6],
   [/water/,0,0,0,0,0]

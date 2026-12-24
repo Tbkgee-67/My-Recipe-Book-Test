@@ -459,7 +459,7 @@ async function calculateRecipeNutrition(host,r){
   const parsed=ingredientQuantity(line,servings);
   if(!parsed.food||!Number.isFinite(parsed.grams)||parsed.grams===null||parsed.grams<=0){ignored.push(line);continue}
   let profile=localNutritionProfile(parsed.food);
-  if(r.nutritionSweetener&&/\\b(?:sugar|granulated sugar|white sugar|caster sugar|brown sugar|powdered sugar|icing sugar|confectioners sugar)\\b/i.test(parsed.food)){
+  if(r.nutritionSweetener&&/\b(?:sugar|granulated sugar|white sugar|caster sugar|brown sugar|powdered sugar|icing sugar|confectioners sugar)\b/i.test(parsed.food)){
    profile={calories:0,protein:0,carbohydrates:0,fat:0,sugar:0};
   }
   if(!profile){ignored.push(line);continue}

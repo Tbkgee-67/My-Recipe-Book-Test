@@ -141,7 +141,8 @@ const tools=[
  'Equilibrium Cure Calculators',
  'Curing Reference Charts',
  'Smoking Temperature & Time Guide',
- 'Temperature Probe Log'
+ 'Temperature Probe Log',
+ 'Fruit Sugar Lookup'
 ];
 let currentSection="Smoking",currentRecipeId=null;
 const $=id=>document.getElementById(id);
@@ -167,6 +168,11 @@ function moveSmokingTool(index,delta){let a=getOrderedSmokingTools(),to=index+de
 function showTools(addHistory=true){let host=$('toolsGroups');host.innerHTML='';let list=document.createElement('div');list.className='tool-list';let ordered=getOrderedSmokingTools();ordered.forEach((t,i)=>{let row=document.createElement('div');row.className='tool-row';let b=document.createElement('button');b.className='tool';b.textContent=t;b.onclick=()=>openTool(t,'Smoking');let up=document.createElement('button');up.className='tool-move';up.type='button';up.textContent='↑';up.title='Move '+t+' up';up.disabled=i===0;up.onclick=()=>moveSmokingTool(i,-1);let down=document.createElement('button');down.className='tool-move';down.type='button';down.textContent='↓';down.title='Move '+t+' down';down.disabled=i===ordered.length-1;down.onclick=()=>moveSmokingTool(i,1);row.append(b,up,down);list.appendChild(row)});host.appendChild(list);if(addHistory)show('tools')}
 function backToSection(){show('tools')}
 function openTool(t,category=currentSection){currentSection=category;$('toolTitle').textContent=t;$('toolBody').innerHTML=toolMarkup(t,category);show('toolPage')}
+
+const fruitNutrition={"apple":[10.4,13.8,2.4,52],"banana":[12.2,22.8,2.6,89],"blueberries":[9.96,14.5,2.4,57],"cantaloupe":[7.9,8.2,.9,34],"cherries":[12.8,16,2.1,63],"grapes":[15.5,18.1,.9,69],"grapefruit":[6.9,8.4,1.1,42],"kiwi":[9,14.7,3,61],"mango":[13.7,15,1.6,60],"orange":[9.4,11.8,2.4,47],"peach":[8.4,9.5,1.5,39],"pear":[9.8,15.2,3.1,57],"pineapple":[9.9,13.1,1.4,50],"raspberries":[4.4,11.9,6.5,52],"strawberries":[4.9,7.7,2,32],"watermelon":[6.2,7.6,.4,30]};
+function fruitSugarMarkup(){return '<div class="panel"><p>Look up natural sugar in fresh fruit. Values are per 100 g raw edible fruit; adjust the serving size.</p><label>Fruit</label><input id="fruitName" list="fruitChoices" value="banana"><datalist id="fruitChoices">'+Object.keys(fruitNutrition).map(x=>'<option value="'+x+'">').join('')+'</datalist><label>Serving size (grams)</label><input id="fruitGrams" type="number" min="1" value="100"><button class="btn" onclick="lookupFruitSugar()">Look up</button><div id="fruitSugarResult" class="result">Banana, 100 g</div></div>'}
+function lookupFruitSugar(){const n=(document.getElementById('fruitName')?.value||'').trim().toLowerCase(),g=Number(document.getElementById('fruitGrams')?.value),d=document.getElementById('fruitSugarResult'),v=fruitNutrition[n];if(!d)return;if(!v||g<=0){d.textContent='Choose a listed fruit and enter a serving over 0 g.';return}const f=g/100;d.innerHTML='<b>'+n+' — '+g+' g</b><div class="grid2"><div><b>'+(v[0]*f).toFixed(1)+' g</b><br>Sugars</div><div><b>'+(v[1]*f).toFixed(1)+' g</b><br>Carbs</div><div><b>'+(v[2]*f).toFixed(1)+' g</b><br>Fibre</div><div><b>'+Math.round(v[3]*f)+'</b><br>Calories</div></div>'}
+
 function unitOptions(){return '<option value="L">Litres (L)</option><option value="US">US gallons (US gal)</option><option value="IMP">Imperial gallons (Imp gal)</option>'}
 function volumeField(label,id='volume'){return `<label>${label}</label><div class="grid2"><input id="${id}" type="number" min="0" step="any" placeholder="Enter volume"><select id="${id}Unit">${unitOptions()}</select></div>`}
 function curingReferenceMarkup(){
@@ -187,6 +193,7 @@ function changeChartZoom(delta){const el=$('curingChartZoom');if(!el)return;let 
 function resetChartZoom(){const el=$('curingChartZoom');if(!el)return;el.dataset.zoom=1;el.style.zoom=1;const label=$('chartZoomLevel');if(label)label.textContent='100%';}
 
 function toolMarkup(t,s){
+ if(t==='Fruit Sugar Lookup')return fruitSugarMarkup();
  if(t==='Curing Reference Charts')return curingReferenceMarkup();
  if(t==='Equilibrium Cure Calculators')return `<div class="panel"><p class="small">Choose the dry-cure or wet-cure calculator below. Both are grouped on this page.</p></div>
 <section class="panel cure-panel"><h3>EQ Dry Cure Calculator</h3><p>Calculate curing salt, additional salt and sugar for an equilibrium dry cure. Use values from a tested recipe and the exact curing-salt label.</p>

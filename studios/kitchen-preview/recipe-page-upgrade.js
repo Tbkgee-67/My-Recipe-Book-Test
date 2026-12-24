@@ -284,7 +284,7 @@ function saveNutritionForRecipe(r,value){
  try{
   if(app==='kitchen'&&typeof persist==='function')persist();
   else if(app==='sourdough'&&typeof save==='function')save();
-  else if((app==='smoking'||app==='brewing')&&typeof getRecipes==='function'&&typeof setRecipes==='function'){const list=getRecipes();const id=app==='smoking'?currentRecipeId:selectedBrewingRecipeId;const target=list.find(x=>String(x.id)===String(id));if(target){target.nutrition=value;if(r.nutritionSweetener)target.nutritionSweetener={...r.nutritionSweetener};else delete target.nutritionSweetener}setRecipes(list)}
+  else if((app==='smoking'||app==='brewing')&&typeof getRecipes==='function'&&typeof setRecipes==='function'){const list=getRecipes();const id=app==='smoking'?currentRecipeId:selectedBrewingRecipeId;const target=list.find(x=>String(x.id)===String(id));if(target){target.nutrition=value;if(r.nutritionSweetener)target.nutritionSweetener=true;else delete target.nutritionSweetener}setRecipes(list)}
  }catch(e){console.warn('Nutrition save failed',e)}
 }
 function nutritionButton(text,fn){
@@ -459,11 +459,8 @@ async function calculateRecipeNutrition(host,r){
   const parsed=ingredientQuantity(line,servings);
   if(!parsed.food||!Number.isFinite(parsed.grams)||parsed.grams===null||parsed.grams<=0){ignored.push(line);continue}
   let profile=localNutritionProfile(parsed.food);
-  const sweetener=r.nutritionSweetener;
-  if(sweetener&&/\b(?:sugar|granulated sugar|white sugar|caster sugar|brown sugar|powdered sugar|icing sugar|confectioners sugar)\b/i.test(parsed.food)){
-   const servingGrams=Number(sweetener.servingGrams);
-   if(!Number.isFinite(servingGrams)||servingGrams<=0){ignored.push('Sweetener label serving size in grams is required');continue}
-   profile={calories:Number(sweetener.calories||0)*100/servingGrams,protein:Number(sweetener.protein||0)*100/servingGrams,carbohydrates:Number(sweetener.carbohydrates||0)*100/servingGrams,fat:Number(sweetener.fat||0)*100/servingGrams,sugar:Number(sweetener.sugar||0)*100/servingGrams};
+  if(r.nutritionSweetener&&/\\b(?:sugar|granulated sugar|white sugar|caster sugar|brown sugar|powdered sugar|icing sugar|confectioners sugar)\\b/i.test(parsed.food)){
+   profile={calories:0,protein:0,carbohydrates:0,fat:0,sugar:0};
   }
   if(!profile){ignored.push(line);continue}
   Object.keys(totals).forEach(k=>totals[k]+=profile[k]*parsed.grams/100);
@@ -545,33 +542,16 @@ function nutritionSection(host,r){
  const actions=document.createElement('div');actions.style.cssText='margin-top:12px;padding-top:10px;border-top:1px solid var(--line)';
  const choiceLabel=document.createElement('label');choiceLabel.textContent='Sugar used for nutrition calculation';choiceLabel.style.cssText='display:block;font-weight:600;margin-bottom:6px';
  const choice=document.createElement('select');choice.setAttribute('aria-label','Sugar or sweetener for nutrition calculation');choice.style.cssText='width:100%;max-width:340px;background:var(--bg,#171513);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px';
- [['sugar','Regular sugar (recipe as written)'],['custom','Sweetener (use package nutrition label)']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;choice.appendChild(o)});
- const saved=r.nutritionSweetener||null;choice.value=saved?'custom':'sugar';
- const fields=document.createElement('div');fields.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-top:10px';
- const makeField=(label,key,value,step='any')=>{const wrap=document.createElement('label');wrap.textContent=label;wrap.style.cssText='display:flex;flex-direction:column;gap:4px;font-size:13px';const input=document.createElement('input');input.type='number';input.min='0';input.step=step;input.value=value??'';input.placeholder='0';input.dataset.nutritionSweetenerField=key;input.style.cssText='min-width:0;width:100%;box-sizing:border-box;background:var(--bg,#171513);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px';wrap.appendChild(input);fields.appendChild(wrap);return input};
- const nameWrap=document.createElement('label');nameWrap.textContent='Sweetener name';nameWrap.style.cssText='display:flex;flex-direction:column;gap:4px;font-size:13px;grid-column:1/-1';const nameInput=document.createElement('input');nameInput.type='text';nameInput.value=saved?.name||'Splenda Stevia';nameInput.placeholder='e.g. Splenda Stevia';nameInput.style.cssText='width:100%;box-sizing:border-box;background:var(--bg,#171513);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px';nameWrap.appendChild(nameInput);
- const gramsInput=makeField('Label serving size (g)','servingGrams',saved?.servingGrams||'');
- makeField('Calories per label serving','calories',saved?.calories??0);
- makeField('Carbohydrates (g)','carbohydrates',saved?.carbohydrates??0);
- makeField('Sugar (g)','sugar',saved?.sugar??0);
- makeField('Protein (g)','protein',saved?.protein??0);
- makeField('Fat (g)','fat',saved?.fat??0);
+ [['sugar','Regular sugar (recipe as written)'],['zero','Zero-calorie sweetener']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;choice.appendChild(o)});
+ choice.value=r.nutritionSweetener?'zero':'sugar';
  const apply=nutritionButton('Apply & recalculate',()=>{
-  if(choice.value==='custom'){
-   const servingGrams=Number(gramsInput.value);
-   if(!Number.isFinite(servingGrams)||servingGrams<=0){alert('Enter the sweetener package serving size in grams before recalculating.');gramsInput.focus();return}
-   const cfg={name:nameInput.value.trim()||'Sweetener',servingGrams};
-   fields.querySelectorAll('[data-nutrition-sweetener-field]').forEach(input=>{const n=Number(input.value||0);cfg[input.dataset.nutritionSweetenerField]=Number.isFinite(n)&&n>=0?n:0});
-   r.nutritionSweetener=cfg;
-  }else{delete r.nutritionSweetener}
+  if(choice.value==='zero')r.nutritionSweetener=true;else delete r.nutritionSweetener;
   saveNutritionForRecipe(r,r.nutrition||'');
   r.nutritionAutoSignature='';
   calculateRecipeNutrition(host,r);
  });
- const status=document.createElement('p');status.className='muted small';status.style.cssText='margin-top:8px';status.textContent='This changes nutrition estimates only. The original recipe ingredients and amounts are never changed. Enter values exactly as shown on the sweetener package; the serving weight is required to convert the label to the recipe amount.';
- const updateFields=()=>{fields.style.display=choice.value==='custom'?'grid':'none';nameWrap.style.display=choice.value==='custom'?'flex':'none'};
- choice.addEventListener('change',updateFields);updateFields();
- actions.append(choiceLabel,choice,nameWrap,fields,apply,status);body.appendChild(actions);
+ const status=document.createElement('p');status.className='muted small';status.style.cssText='margin-top:8px';status.textContent='This changes nutrition estimates only. Sugar in the recipe is counted as zero calories and zero sugar when zero-calorie sweetener is selected. The original ingredients and amounts stay unchanged.';
+body.appendChild(actions);
  const note=document.createElement('p');note.className='muted small';note.style.cssText='margin-top:8px';note.textContent='Automatic estimate from ingredient quantities. No API key or internet lookup required.';body.appendChild(note);
  sec.append(h,body);host.appendChild(sec);
 }

@@ -1,5 +1,5 @@
 // kitchen-studio-cache-v2-20261220 — offline cache and controlled app updates.
-const CACHE_NAME = "kitchen-studio-cache-v12-20261224-nutrition-parser";
+const CACHE_NAME = "kitchen-studio-cache-v13-20261224-fat-recognition";
 self.addEventListener("install", () => {
   // The app's Update Now notice controls when the waiting worker activates.
 });

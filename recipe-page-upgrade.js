@@ -22,8 +22,6 @@ async function loadOriginalImportModules(){
 }
 function parseText(raw,images=[]){
  const source=String(raw||'').replace(/\r/g,'\n').replace(/[\u00a0\u200b]/g,' ').replace(/[ \t]+\n/g,'\n');
- // PDFs often return a whole page as one text line. Restore section boundaries
- // before parsing, including when a heading follows the preceding text inline.
  const sectionized=source
   .replace(/\s+(?=(?:Description|Ingredients?|What you.?ll need|Directions?|Instructions?|Method|Steps|Preparation|How to make|Estimated nutrition|Nutrition(?: chart| facts)?|Nutritional information|Per serving|Notes?|Tips|Storage|Source)\b)/gi,'\n')
   .replace(/\s+(Baking|Meals|Cooking|Sourdough|Smoking|Curing|Sausage|Jerky|Brewing|Wine|Beer|Beverages)\s+(?=Description\b)/gi,'\n$1\n');
@@ -39,31 +37,64 @@ function parseText(raw,images=[]){
   [/^source\s*:?(.*)$/i,'source']
  ];
  const categoryLines=new Set(['baking','meals','cooking','sourdough','smoking','curing','sausage','jerky','brewing','wine','beer','beverages']);
+ const footer=/^(?:tbk(?:'s)?\s+)?kitchen studio\b|^cook\s*[•·]\s*bake\s*[•·]\s*smoke\b|^find more delicious recipes\b|^@tbkkitchenstudio\b/i;
+ const directionFragment=/^(?:to the\b.*\bmixture|until combined\b|stir just until\b|fold in\b|bake for\b|transfer the batter\b|in the pan for\b|cool in the pan\b)/i;
+ const seen=new Set();
  for(let rawLine of lines){
   let line=rawLine.replace(/^[•●▪◦·]+\s*/,'').trim();
   if(!line)continue;
+  line=line.replace(/\s*(?:TBK(?:'s)?\s+)?Kitchen Studio\s*[•·].*$/i,'').trim();
+  if(!line||footer.test(line))continue;
   let found=null,tail='';
   for(const [re,name] of headings){const m=line.match(re);if(m){found=name;tail=(m[1]||'').trim();break}}
   if(found){
    if(found==='nutrition'&&tail&&/^is\b/i.test(tail)){buckets[section].push(line);continue;}
    section=found;
-   if(tail){
-    // Some exported recipe PDFs repeat the Description label on the same line.
-    tail=tail.replace(/^description\s*: ?/i,'').trim();
-    if(tail)buckets[section].push(tail);
-   }
+   if(tail){tail=tail.replace(/^description\s*:?\s*/i,'').trim();if(tail)buckets[section].push(tail);}
    continue;
   }
   if(section==='before'&&categoryLines.has(line.toLowerCase()))continue;
   if(section==='description'&&/^description\s*$/i.test(line))continue;
-  const bucket=buckets[section];
-  if(bucket[bucket.length-1]!==line)bucket.push(line);
+  if(/^\d{1,2}[.)]\s+\S/.test(line))section='directions';
+  if(section==='ingredients'&&directionFragment.test(line))section='directions';
+  const key=section+'|'+line.replace(/\s+/g,' ').toLowerCase();
+  if(!seen.has(key)){buckets[section].push(line);seen.add(key);}
  }
- const before=buckets.before;
- const title=before.shift()||'Imported recipe';
+ // A wrapped direction fragment can be misfiled among ingredients by PDFs
+ // that extract two columns in visual order. Move it back before building steps.
+ const stray=buckets.ingredients.filter(x=>directionFragment.test(x));
+ buckets.ingredients=buckets.ingredients.filter(x=>!directionFragment.test(x));
+ buckets.directions.unshift(...stray);
+ const before=buckets.before, title=before.shift()||'Imported recipe';
  const description=buckets.description.join(' ').trim()||before.join(' ').trim();
  const ingredients=buckets.ingredients.join('\n').trim();
- const directions=buckets.directions.join('\n').trim();
+ const steps=[];let current=null,loose=[];
+ for(const line of buckets.directions){
+  const m=line.match(/^(\d{1,2})[.)]\s*(.*)$/);
+  if(m){
+   const number=Number(m[1]),value=m[2].trim(),existing=steps.find(x=>x.number===number);
+   if(existing){
+    if(value.length>existing.text.length&&value.toLowerCase().startsWith(existing.text.toLowerCase()))existing.text=value;
+    else if(existing.text.length>value.length&&existing.text.toLowerCase().startsWith(value.toLowerCase())){/* keep fuller copy */}
+    else if(value&&!existing.text.toLowerCase().includes(value.toLowerCase()))existing.text+=' '+value;
+    current=existing;
+   }else{current={number,text:value};steps.push(current);}
+  }else if(current){
+   if(line&&!current.text.toLowerCase().includes(line.toLowerCase()))current.text+=' '+line;
+  }else if(line)loose.push(line);
+ }
+ steps.sort((a,b)=>a.number-b.number);
+ // Attach a displaced continuation to the step it belongs to where possible.
+ for(const fragment of [...loose]){
+  if(/to the\b.*\bmixture|until combined|stir just until/i.test(fragment)){
+   const target=steps.find(x=>/dry ingredients|butter mixture|mixture/i.test(x.text))||steps.find(x=>x.number===6);
+   if(target){target.text=(target.text+' '+fragment).trim();loose.splice(loose.indexOf(fragment),1);}
+  }else if(/cool in the pan|transfer to a rack/i.test(fragment)){
+   const target=steps.find(x=>x.number===9)||steps[steps.length-1];
+   if(target){target.text=(target.text+' '+fragment).trim();loose.splice(loose.indexOf(fragment),1);}
+  }
+ }
+ const directions=[...loose,...steps.map(x=>x.number+'. '+x.text)].join('\n').trim();
  const nutrition=buckets.nutrition.join('\n').trim();
  const notes=buckets.notes.concat(buckets.source).join('\n').trim();
  const url=(source.match(/https?:\/\/[^\s)]+/i)||[])[0]||'';
@@ -75,14 +106,7 @@ function parseText(raw,images=[]){
  if(/\bpizza\b/i.test(source))categories.push('Pizza');
  if(/\bsourdough\b/i.test(source))categories.push('Sourdough');
  if(!ingredients||!directions)throw new Error('The PDF was read, but I could not safely separate its Ingredients and Directions. Nothing was imported.');
- return {
-  title,description,ingredients,directions,source:url,
-  photo:images&&images[0]?images[0]:'',
-  nutrition,
-  yield:yieldMatch?yieldMatch[1].trim():'',
-  times:[prep&&'Prep: '+prep[1].trim(),cook&&'Cook: '+cook[1].trim(),total&&'Total: '+total[1].trim()].filter(Boolean).join(' · '),
-  categories
- };
+ return {title,description,ingredients,directions,source:url,photo:images&&images[0]?images[0]:'',nutrition,yield:yieldMatch?yieldMatch[1].trim():'',times:[prep&&'Prep: '+prep[1].trim(),cook&&'Cook: '+cook[1].trim(),total&&'Total: '+total[1].trim()].filter(Boolean).join(' · '),categories};
 }
 async function pdfText(file){
  await loadOriginalImportModules();

@@ -571,7 +571,6 @@ function upgradeDetail(){
   const r=typeof recipes!=='undefined'&&recipes.find(x=>x.id===currentId);const host=$('recipeDetail');if(!r||!host)return;
   [...host.children].filter(el=>el.tagName==='P'&&/^Yield:/i.test(el.textContent.trim())).forEach(el=>el.remove());
   metaSection(host,r);nutritionSection(host,r);queueAutomaticNutrition(host,r);scaleRecipeSection(host,r);addPrintButton($('detail')?.querySelector('.sectionhead .actions')||host,r,null);
-  if(r.times&&!host.querySelector('[data-time-upgrade]')){const p=document.createElement('p');p.dataset.timeUpgrade='1';p.className='muted';p.textContent='Time: '+r.times;host.insertBefore(p,host.children[1]||null)}
  }else if(app==='sourdough'){
   const r=typeof selected!=='undefined'?selected:null,host=$('app');if(!r||!host||!host.querySelector('.recipeTitle'))return;
   kitchenStyleDetail(host,r,'sourdough');metaSection(host,r);nutritionSection(host,r);queueAutomaticNutrition(host,r);scaleRecipeSection(host,r);addPrintButton(host,r,'.toolbar');

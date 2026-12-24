@@ -308,7 +308,7 @@ function ingredientQuantity(line){
   const f=food.toLowerCase();
   const known=[
    [/all.?purpose flour|plain flour|bread flour|whole wheat flour|flour/,120,8,2.7],
-   [/granulated sugar|white sugar|caster sugar|\\bsugar\\b/,200,12.5,4.2],[/active dry yeast|instant yeast|bread machine yeast|yeast/,120,7.5,2.5],
+   [/granulated sugar|white sugar|caster sugar|\bsugar\b/,200,12.5,4.2],[/active dry yeast|instant yeast|bread machine yeast|yeast/,120,7.5,2.5],
    [/brown sugar/,220,13.8,4.6],
    [/cinnamon/,132,8.25,2.75],[/powdered sugar|icing sugar|confectioners/,120,7.5,2.5],
    [/rolled oats|oats/,90,5.6,1.9],[/cocoa powder/,85,5.3,1.8],

@@ -313,7 +313,7 @@ function ingredientQuantity(line,perUnitMultiplier=1){
   if(left.grams!==null&&right.grams!==null)return {food:right.food,grams:left.grams+right.grams,unit:'combined',quantity:null};
   return {food:right.food,grams:null,unit:'combined',quantity:null};
  }
- const m=raw.match(/^\s*(?:(\d+(?:\.\d+)?)\s+)?(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*(g|grams?|kg|kilograms?|oz|ounces?|lb|lbs|pounds?|ml|millilit(?:er|re)s?|l|liters?|litres?|cups?|c|tbsp|tablespoons?|tb|tbs|tsp|teaspoons?|t|sticks?|large|medium|small)?\.?\s*(.*)$/i);
+ const m=raw.match(/^\s*(?:(\d+(?:\.\d+)?)\s+)?(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*(g|grams?|kg|kilograms?|oz|ounces?|lb|lbs|pounds?|ml|millilit(?:er|re)s?|liters?|litres?|l(?![a-z])|cups?|c|tbsp|tablespoons?|tb|tbs|tsp|teaspoons?|t|sticks?|large|medium|small)?\.?\s*(.*)$/i);
  if(!m)return {food:raw,grams:null,unit:'',quantity:null};
  const multiplier=m[1]?Number(m[1]):1;
  const n=amountNumber(m[2])*multiplier;

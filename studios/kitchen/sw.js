@@ -1,5 +1,5 @@
 // kitchen-studio-cache-v2-20261220 — offline cache and controlled app updates.
-const CACHE_NAME = "kitchen-studio-cache-v7-20261223-original-scale-default";
+const CACHE_NAME = "kitchen-studio-cache-v8-20261223-nutrition-ingredient-units";
 self.addEventListener("install", () => {
   // The app's Update Now notice controls when the waiting worker activates.
 });

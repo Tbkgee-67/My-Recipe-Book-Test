@@ -551,6 +551,7 @@ function nutritionSection(host,r){
   calculateRecipeNutrition(host,r);
  });
  const status=document.createElement('p');status.className='muted small';status.style.cssText='margin-top:8px';status.textContent='This changes nutrition estimates only. Sugar in the recipe is counted as zero calories and zero sugar when zero-calorie sweetener is selected. The original ingredients and amounts stay unchanged.';
+actions.append(choiceLabel,choice,apply,status);
 body.appendChild(actions);
  const note=document.createElement('p');note.className='muted small';note.style.cssText='margin-top:8px';note.textContent='Automatic estimate from ingredient quantities. No API key or internet lookup required.';body.appendChild(note);
  sec.append(h,body);host.appendChild(sec);

@@ -491,6 +491,7 @@ function recipeServingInfo(r){
  const raw=String(r?.yield||r?.servings||r?.servingSize||r?.serving_size||'').trim();
  let m=raw.match(/(?:yield|serves?|makes?|servings?)\s*[:=-]?\s*(\d+(?:\.\d+)?)(?:\s+(.+))?/i);
  if(!m)m=raw.match(/^(\d+(?:\.\d+)?)\s+(.+)$/i);
+ if(!m&&/^\d+(?:\.\d+)?$/.test(raw))m=[raw,raw,'servings'];
  const count=m?Math.max(1,Number(m[1])):1;
  let unit=m&&m[2]?m[2].trim().replace(/[.,;]+$/,''):'serving';
  unit=unit.replace(/^(?:of\s+)/i,'');

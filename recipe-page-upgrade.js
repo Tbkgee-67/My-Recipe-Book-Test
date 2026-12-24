@@ -9,6 +9,23 @@ function normalize(r){
  if(!r||typeof r!=='object')r={};
  return {title:String(r.title||r.name||'Imported recipe'),description:String(r.description||''),ingredients:String(r.ingredients||''),directions:String(r.directions||r.instructions||r.method||''),source:String(r.websiteLink||r.websiteUrl||r.sourceUrl||r.sourceLink||r.source||''),photo:typeof r.photo==='string'?r.photo:'',categories:Array.isArray(r.categories)?r.categories:(r.category?[String(r.category)]:[]),type:String(r.type||''),section:String(r.section||''),yield:String(r.yield||r.servings||''),times:String(r.times||r.time||''),nutrition:typeof (r.nutrition??r.nutritionFacts??r.nutritionChart)==='string'?(r.nutrition??r.nutritionFacts??r.nutritionChart):(r.nutrition??r.nutritionFacts??r.nutritionChart?JSON.stringify(r.nutrition??r.nutritionFacts??r.nutritionChart):'')};
 }
+function extractRecipeMeta(source){
+ const text=String(source||'');
+ const yieldMatch=text.match(/(?:Yield|Servings?)\s*:?\s*(.*?)(?=\s+(?:Prep(?:aration)?(?:\s+Time)?|Time|Bake|Cook(?:ing)?|Oven)\s*:?|[|;\n]|$)/i);
+ const capture=(label,stops)=>{const re=new RegExp('\\b'+label+'\\s*:?\\s*(.*?)(?=\\s+(?:'+stops+')\\s*:?|[|;\\n]|$)','i');const m=text.match(re);return m&&m[1]?m[1].trim():''};
+ const prep=capture('Prep(?:aration)?(?:\\s+Time)?','Bake|Cook(?:ing)?|Oven|Total|Time');
+ const bake=capture('Bake','Oven|Total|Time');
+ const cook=capture('Cook(?:ing)?(?:\\s+Time)?','Oven|Total|Time');
+ const oven=capture('Oven','Time|Total');
+ const total=capture('Total(?:\\s+Time)?','(?!)');
+ const parts=[];
+ if(prep)parts.push('Prep: '+prep);
+ if(bake)parts.push('Bake: '+bake);else if(cook)parts.push('Cook: '+cook);
+ if(oven)parts.push('Oven: '+oven);
+ if(total&&!parts.length)parts.push('Total: '+total);
+ if(!parts.length){const old=text.match(/Time\s*:?\s*(.*?)(?=[|;\n]|$)/i);if(old)parts.push(old[1].trim())}
+ return {yield:yieldMatch?yieldMatch[1].trim():'',times:parts.join(' · ')};
+}
 async function loadOriginalImportModules(){
  const load=src=>new Promise((resolve,reject)=>{
   const existing=[...document.scripts].find(x=>x.src===src);
@@ -54,13 +71,14 @@ function parseText(raw,images=[]){
   const nutrition=legacyBuckets.nutrition.join('\n').trim();
   const notes=legacyBuckets.notes.concat(legacyBuckets.source).join('\n').trim();
   const url=(legacySource.match(/https?:\/\/[^\s)]+/i)||[])[0]||'';
+  const extractedMeta=extractRecipeMeta(legacySource);
   const yieldMatch=legacySource.match(/(?:Yield|Servings?)\s*:?\s*([^|\n]+)/i);
   const prep=legacySource.match(/Prep(?:aration)?(?:\s+Time)?\s*:?\s*([^|\n]+)/i);
   const cook=legacySource.match(/Cook(?:ing)?(?:\s+Time)?\s*:?\s*([^|\n]+)/i);
   const total=legacySource.match(/Total(?:\s+Time)?\s*:?\s*([^|\n]+)/i);
   const categories=[];if(/\bpizza\b/i.test(legacySource))categories.push('Pizza');if(/\bsourdough\b/i.test(legacySource))categories.push('Sourdough');
   if(!ingredients||!directions)throw new Error('The PDF was read, but I could not safely separate its Ingredients and Directions. Nothing was imported.');
-  return {title,description,ingredients,directions,source:url,photo:images&&images[0]?images[0]:'',nutrition,yield:yieldMatch?yieldMatch[1].trim():'',times:[prep&&'Prep: '+prep[1].trim(),cook&&'Cook: '+cook[1].trim(),total&&'Total: '+total[1].trim()].filter(Boolean).join(' · '),categories};
+  return {title,description,ingredients,directions,source:url,photo:images&&images[0]?images[0]:'',nutrition,yield:extractedMeta.yield,times:extractedMeta.times,categories};
  }
  const source=String(raw||'').replace(/\r/g,'\n').replace(/[\u00a0\u200b]/g,' ').replace(/[ \t]+\n/g,'\n');
  const sectionized=source
@@ -139,6 +157,7 @@ function parseText(raw,images=[]){
  const nutrition=buckets.nutrition.join('\n').trim();
  const notes=buckets.notes.concat(buckets.source).join('\n').trim();
  const url=(source.match(/https?:\/\/[^\s)]+/i)||[])[0]||'';
+ const extractedMeta=extractRecipeMeta(source);
  const yieldMatch=source.match(/(?:Yield|Servings?)\s*:?\s*([^|\n]+)/i);
  const prep=source.match(/Prep(?:aration)?(?:\s+Time)?\s*:?\s*([^|\n]+)/i);
  const cook=source.match(/Cook(?:ing)?(?:\s+Time)?\s*:?\s*([^|\n]+)/i);
@@ -147,7 +166,7 @@ function parseText(raw,images=[]){
  if(/\bpizza\b/i.test(source))categories.push('Pizza');
  if(/\bsourdough\b/i.test(source))categories.push('Sourdough');
  if(!ingredients||!directions)throw new Error('The PDF was read, but I could not safely separate its Ingredients and Directions. Nothing was imported.');
- return {title,description,ingredients,directions,source:url,photo:images&&images[0]?images[0]:'',nutrition,yield:yieldMatch?yieldMatch[1].trim():'',times:[prep&&'Prep: '+prep[1].trim(),cook&&'Cook: '+cook[1].trim(),total&&'Total: '+total[1].trim()].filter(Boolean).join(' · '),categories};
+ return {title,description,ingredients,directions,source:url,photo:images&&images[0]?images[0]:'',nutrition,yield:extractedMeta.yield,times:extractedMeta.times,categories};
 }
 async function pdfText(file){
  await loadOriginalImportModules();
@@ -279,8 +298,15 @@ function nutritionButton(text,fn){
 function ingredientLines(raw){
  return String(raw||'').split(/\r?\n/).map(x=>x.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').trim()).filter(x=>x.length>1);
 }
-function ingredientQuantity(line){
- const raw=String(line||'').trim();
+function ingredientQuantity(line,perUnitMultiplier=1){
+ let raw=String(line||'').trim();
+ const fractionMap={'½':'0.5','¼':'0.25','¾':'0.75','⅓':'0.333333','⅔':'0.666667','⅛':'0.125','⅜':'0.375','⅝':'0.625','⅞':'0.875'};
+ raw=raw.replace(/^([½¼¾⅓⅔⅛⅜⅝⅞])(?=\s)/,x=>fractionMap[x]);
+ const per=raw.match(/\((½|¼|¾|⅓|⅔|⅛|⅜|⅝|⅞|\d+(?:\.\d+)?|\d+\/\d+)\s*(tsp|teaspoons?|tbsp|tablespoons?|g|grams?|ml)\s+per\s+(?:compartment|mould|cup)\)/i);
+ if(per){
+  const qty=fractionMap[per[1]]||per[1],food=raw.replace(/\s*\([^)]*\)/g,'').replace(/,\s*for\b.*$/i,'').trim();
+  return ingredientQuantity(qty+' '+per[2]+' '+food,perUnitMultiplier);
+ }
  const plus=raw.match(/^(.+?)\s*\+\s*(.+)$/);
  if(plus){
   const right=ingredientQuantity(plus[2]);
@@ -426,11 +452,14 @@ async function calculateRecipeNutrition(host,r){
  const recipeTitle=String(r.title||r.name||'').trim().toLowerCase();
  const lines=ingredientLines(r.ingredients).filter(line=>line.toLowerCase()!==recipeTitle&&!/^(ingredients?|pizza dough)$/i.test(line));
  if(!lines.length){fail('No ingredient list was found for this recipe.');return}
+ const yieldText=String(r.yield||r.servings||r.servingSize||r.serving_size||r.description||'');
+ const m=yieldText.match(/(?:serves?|makes?|yield(?:s)?|servings?)\s*[:=-]?\s*(\d+(?:\.\d+)?)/i)||yieldText.match(/^(\d+(?:\.\d+)?)\s*(?:servings?|portions?|large puddings?)$/i);
+ const servings=m?Math.max(1,Number(m[1])):1;
  const totals={calories:0,protein:0,carbohydrates:0,fat:0,sugar:0},ignored=[];
  let used=0;
  for(const line of lines){
   if(/\b(to taste|as needed|for garnish)\b/i.test(line))continue;
-  const parsed=ingredientQuantity(line);
+  const parsed=ingredientQuantity(line,servings);
   if(!parsed.food||!Number.isFinite(parsed.grams)||parsed.grams===null||parsed.grams<=0){ignored.push(line);continue}
   const profile=localNutritionProfile(parsed.food);
   if(!profile){ignored.push(line);continue}
@@ -439,9 +468,6 @@ async function calculateRecipeNutrition(host,r){
  }
  if(!used){fail('No ingredients could be matched to the built-in nutrition guide.');return}
  if(ignored.length){fail('Nutrition was not calculated because these ingredients need better quantity or food wording: '+ignored.join('; ')+'. No partial chart was saved.');return}
- const yieldText=String(r.yield||r.servings||r.servingSize||r.serving_size||r.description||'');
- const m=yieldText.match(/(?:serves?|makes?|yield(?:s)?|servings?)\s*[:=-]?\s*(\d+(?:\.\d+)?)/i)||yieldText.match(/^(\d+(?:\.\d+)?)\s*(?:servings?|portions?)$/i);
- const servings=m?Math.max(1,Number(m[1])):1;
  const fmt=n=>Math.round(n*10)/10;
  const nutrition='Calories: '+Math.round(totals.calories/servings)+' kcal\nProtein: '+fmt(totals.protein/servings)+' g\nCarbohydrates: '+fmt(totals.carbohydrates/servings)+' g\nFat: '+fmt(totals.fat/servings)+' g\nSugar: '+fmt(totals.sugar/servings)+' g';
  saveNutritionForRecipe(r,nutrition);

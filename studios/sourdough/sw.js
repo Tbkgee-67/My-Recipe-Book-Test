@@ -1,5 +1,5 @@
 // sourdough-studio-cache-v2-20261220 — offline cache and controlled app updates.
-const CACHE_NAME = "sourdough-studio-cache-v2-20261220-photos-on-open-fruit-sugar";
+const CACHE_NAME = "sourdough-studio-cache-v3-20261224-recipe-import-scale";
 self.addEventListener("install", () => {
   // The app's Update Now notice controls when the waiting worker activates.
 });

@@ -58,12 +58,12 @@ function parseText(raw,images=[]){
    [/^(?:ingredients?|what you.?ll need)\s*:?(.*)$/i,'ingredients'],
    [/^(?:directions?|instructions?|method|steps|preparation|how to make)\s*:?(.*)$/i,'directions'],
    [/^(?:estimated nutrition|nutrition(?:\s+chart|\s+facts)?|nutritional information|per serving)\s*:?(.*)$/i,'nutrition'],
-   [/^(?:notes?|tips|TBK\\s+tips?|storage|grandma.?s tips)\s*:?(.*)$/i,'notes'],
+   [/^(?:notes?|tips|TBK\\s+tips?|storage|TBK\\s+tips?|grandma.?s tips)\s*:?(.*)$/i,'notes'],
    [/^source\s*:?(.*)$/i,'source']
   ];
   const legacyCategories=new Set(['baking','meals','cooking','sourdough','smoking','curing','sausage','jerky','brewing','wine','beer','beverages']);
   for(let rawLine of legacyLines){
-   let line=rawLine.replace(/^[•●▪◦·]+\s*/,'').trim();if(!line)continue;
+   let line=cleanImportedLine(rawLine);if(!line||/^\(?\d{1,2}\)?[.)\]]?\s*$/.test(line))continue;
    let found=null,tail='';
    for(const [re,name] of legacyHeadings){const m=line.match(re);if(m){found=name;tail=(m[1]||'').trim();break}}
    if(found){if(found==='nutrition'&&tail&&/^is\b/i.test(tail)){legacyBuckets[legacySection].push(line);continue;}legacySection=found;if(tail){tail=tail.replace(/^description\s*: ?/i,'').trim();if(tail)legacyBuckets[legacySection].push(tail);}continue;}
@@ -98,7 +98,7 @@ const categories=[];if(/\bpizza\b/i.test(legacySource))categories.push('Pizza');
   [/^(?:ingredients?|what you.?ll need)\s*:?(.*)$/i,'ingredients'],
   [/^(?:directions?|instructions?|method|steps|preparation|how to make)\s*:?(.*)$/i,'directions'],
   [/^(?:estimated nutrition|nutrition(?:\s+chart|\s+facts)?|nutritional information|per serving)\s*:?(.*)$/i,'nutrition'],
-  [/^(?:notes?|tips|storage|grandma.?s tips)\s*:?(.*)$/i,'notes'],
+  [/^(?:notes?|tips|storage|TBK\\s+tips?|grandma.?s tips)\s*:?(.*)$/i,'notes'],
   [/^source\s*:?(.*)$/i,'source']
  ];
  const categoryLines=new Set(['baking','meals','cooking','sourdough','smoking','curing','sausage','jerky','brewing','wine','beer','beverages']);
@@ -106,7 +106,7 @@ const categories=[];if(/\bpizza\b/i.test(legacySource))categories.push('Pizza');
  const directionFragment=/^(?:to the\b.*\bmixture|until combined\b|stir just until\b|fold in\b|bake for\b|transfer the batter\b|in the pan for\b|cool in the pan\b)/i;
  const seen=new Set();
  for(let rawLine of lines){
-  let line=rawLine.replace(/^[•●▪◦·]+\s*/,'').trim();
+  let line=cleanImportedLine(rawLine);if(!line||/^\(?\d{1,2}\)?[.)\]]?\s*$/.test(line))continue;
   if(!line)continue;
   line=line.replace(/\s*(?:TBK(?:'s)?\s+)?Kitchen Studio\s*[•·].*$/i,'').trim();
   if(!line||footer.test(line))continue;
@@ -135,7 +135,7 @@ const categories=[];if(/\bpizza\b/i.test(legacySource))categories.push('Pizza');
  const ingredients=buckets.ingredients.join('\n').trim();
  const steps=[];let current=null,loose=[];
  for(const line of buckets.directions){
-  const m=line.match(/^(\d{1,2})[.)]\s*(.*)$/);
+  const m=line.match(/^\(?\s*(\d{1,2})[.)\]]\s*(.*)$/);
   if(m){
    const number=Number(m[1]),value=m[2].trim(),existing=steps.find(x=>x.number===number);
    if(existing){

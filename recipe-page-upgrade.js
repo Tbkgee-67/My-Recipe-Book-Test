@@ -37,6 +37,13 @@ async function loadOriginalImportModules(){
  await load(new URL('recipe-import-ocr.js',root).href);
  if(!window.MRBRecipeTextParser||!window.MRBRecipeImportOCR)throw new Error('The original recipe importer did not initialize.');
 }
+function cleanImportedLine(raw){
+ let line=String(raw||'').replace(/^[•●▪◦·«»‹›*+©®™¤¥§¶]+\s*/,'').trim();
+ line=line.replace(/^(?:¥|V|v)\s*2\s*(?=(?:tsp|tbsp|cup)\b)/i,'½ ');
+ line=line.replace(/^Ys?\s*(?=tsp\b)/i,m=>/^Y$/i.test(m.trim())?'¼ ':'½ ');
+ line=line.replace(/^a\s+(?=TBK\s+Tips?\b)/i,'');
+ return line;
+}
 function parseText(raw,images=[]){
  if(app!=='kitchen'){
   const legacySource=String(raw||'').replace(/\r/g,'\n').replace(/[\u00a0\u200b]/g,' ').replace(/[ \t]+\n/g,'\n');
@@ -51,7 +58,7 @@ function parseText(raw,images=[]){
    [/^(?:ingredients?|what you.?ll need)\s*:?(.*)$/i,'ingredients'],
    [/^(?:directions?|instructions?|method|steps|preparation|how to make)\s*:?(.*)$/i,'directions'],
    [/^(?:estimated nutrition|nutrition(?:\s+chart|\s+facts)?|nutritional information|per serving)\s*:?(.*)$/i,'nutrition'],
-   [/^(?:notes?|tips|storage|grandma.?s tips)\s*:?(.*)$/i,'notes'],
+   [/^(?:notes?|tips|TBK\\s+tips?|storage|grandma.?s tips)\s*:?(.*)$/i,'notes'],
    [/^source\s*:?(.*)$/i,'source']
   ];
   const legacyCategories=new Set(['baking','meals','cooking','sourdough','smoking','curing','sausage','jerky','brewing','wine','beer','beverages']);
@@ -540,13 +547,16 @@ function nutritionSection(host,r){
  sec.append(h,body);host.appendChild(sec);
 }
 function amountNumber(s){
- const x=String(s).trim(),m=x.match(/^(\d+)\s+(\d+)\/(\d+)$/);if(m)return +m[1]+(+m[2]/+m[3]);
+ const fractions={'½':.5,'¼':.25,'¾':.75,'⅓':1/3,'⅔':2/3,'⅛':.125,'⅜':.375,'⅝':.625,'⅞':.875};
+ const x=String(s).trim(),u=x.match(/^(\d+)?\s*([½¼¾⅓⅔⅛⅜⅝⅞])$/);
+ if(u)return Number(u[1]||0)+fractions[u[2]];
+ const m=x.match(/^(\d+)\s+(\d+)\/(\d+)$/);if(m)return +m[1]+(+m[2]/+m[3]);
  const f=x.match(/^(\d+)\/(\d+)$/);if(f)return +f[1]/+f[2];
  return Number(x);
 }
 function scaledAmount(n){return (Math.round(n*1000)/1000).toString()}
 function scaleIngredientLine(line,factor){
- const re=/^(\s*)(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)(?=\s|$)/;
+ const re=/^(\s*)(\d+\s+\d+\/\d+|\d+\/\d+|\d+\s*[½¼¾⅓⅔⅛⅜⅝⅞]|[½¼¾⅓⅔⅛⅜⅝⅞]|\d+(?:\.\d+)?)(?=\s|$)/;
  const m=String(line).match(re);if(!m)return line;
  const n=amountNumber(m[2]);if(!Number.isFinite(n))return line;
  return m[1]+scaledAmount(n*factor)+String(line).slice(m[0].length);
@@ -558,15 +568,16 @@ function scaleRecipeSection(host,r){
  const body=heading.nextElementSibling;if(!body)return;
  const original=String(r.ingredients),baseText=String(r.yield||r.servings||'');
  const match=baseText.match(/\d+(?:\.\d+)?/),base=match?Math.max(.01,Number(match[0])):1;
+ const unit=baseText.replace(/^\s*\d+(?:\.\d+)?\s*/,'').trim();
  const panel=document.createElement('div');panel.dataset.recipeScale='1';panel.style.cssText='margin:12px 0 8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2,transparent)';
  const label=document.createElement('strong');label.textContent='Scale recipe';label.style.cssText='display:block;margin-bottom:8px;color:var(--gold2,var(--gold))';
  const row=document.createElement('div');row.style.cssText='display:flex;gap:7px;flex-wrap:wrap;align-items:center';
  const select=document.createElement('select');select.setAttribute('aria-label','Recipe scale');select.style.cssText='max-width:150px;min-width:110px;background:var(--bg,#171513);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px';
  [['0.5','½×'],['0.75','¾×'],['1','1× Original'],['1.5','1½×'],['2','2×'],['3','3×'],['4','4×'],['custom','Custom']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;select.appendChild(o)});
- select.value='1'; // Always open recipes at their original 1:1 quantities.
+ select.value='1';
  const custom=document.createElement('input');custom.type='number';custom.min='.01';custom.step='any';custom.value='1';custom.placeholder='Multiplier';custom.setAttribute('aria-label','Custom multiplier');custom.style.cssText='width:105px;background:var(--bg,#171513);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;display:none';
  const summary=document.createElement('div');summary.className='muted small';summary.style.cssText='margin-top:8px';
- const render=()=>{let factor=select.value==='custom'?Number(custom.value):Number(select.value);if(!Number.isFinite(factor)||factor<=0){summary.textContent='Enter a multiplier greater than zero.';return}body.textContent=factor===1?original:original.split(/\r?\n/).map(line=>scaleIngredientLine(line,factor)).join('\n');summary.textContent='Showing '+scaledAmount(base*factor)+' × the original yield. Original saved recipe is unchanged.'};
+ const render=()=>{let factor=select.value==='custom'?Number(custom.value):Number(select.value);if(!Number.isFinite(factor)||factor<=0){summary.textContent='Enter a multiplier greater than zero.';return}body.style.whiteSpace='pre-wrap';body.textContent=factor===1?original:original.split(/\r?\n/).map(line=>scaleIngredientLine(line,factor)).join('\n');const yieldLabel=baseText?scaledAmount(base*factor)+' '+(unit||'servings'):'';summary.textContent='Showing '+scaledAmount(factor)+'× original quantities'+(yieldLabel?' ('+yieldLabel+')':'')+'. Original saved recipe is unchanged.'};
  select.addEventListener('change',()=>{custom.style.display=select.value==='custom'?'inline-block':'none';render()});custom.addEventListener('input',render);
  row.append(select,custom);panel.append(label,row,summary);heading.parentNode.insertBefore(panel,body);render();
 }

@@ -58,7 +58,7 @@ function parseText(raw,images=[]){
    [/^(?:ingredients?|what you.?ll need)\s*:?(.*)$/i,'ingredients'],
    [/^(?:directions?|instructions?|method|steps|preparation|how to make)\s*:?(.*)$/i,'directions'],
    [/^(?:estimated nutrition|nutrition(?:\s+chart|\s+facts)?|nutritional information|per serving)\s*:?(.*)$/i,'nutrition'],
-   [/^(?:notes?|tips|TBK\\s+tips?|storage|grandma.?s tips)\s*:?(.*)$/i,'notes'],
+   [/^(?:notes?|tips|TBK\s+tips?|storage|grandma.?s tips)\s*:?(.*)$/i,'notes'],
    [/^source\s*:?(.*)$/i,'source']
   ];
   const legacyCategories=new Set(['baking','meals','cooking','sourdough','smoking','curing','sausage','jerky','brewing','wine','beer','beverages']);
@@ -98,7 +98,7 @@ const categories=[];if(/\bpizza\b/i.test(legacySource))categories.push('Pizza');
   [/^(?:ingredients?|what you.?ll need)\s*:?(.*)$/i,'ingredients'],
   [/^(?:directions?|instructions?|method|steps|preparation|how to make)\s*:?(.*)$/i,'directions'],
   [/^(?:estimated nutrition|nutrition(?:\s+chart|\s+facts)?|nutritional information|per serving)\s*:?(.*)$/i,'nutrition'],
-  [/^(?:notes?|tips|storage|TBK\\s+tips?|grandma.?s tips)\s*:?(.*)$/i,'notes'],
+  [/^(?:notes?|tips|storage|TBK\s+tips?|grandma.?s tips)\s*:?(.*)$/i,'notes'],
   [/^source\s*:?(.*)$/i,'source']
  ];
  const categoryLines=new Set(['baking','meals','cooking','sourdough','smoking','curing','sausage','jerky','brewing','wine','beer','beverages']);

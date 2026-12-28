@@ -170,14 +170,22 @@ const categories=[];
  if(!ingredients||!directions)throw new Error('The PDF was read, but I could not safely separate its Ingredients and Directions. Nothing was imported.');
  return {title,description,ingredients,directions,source:url,photo:images&&images[0]?images[0]:'',nutrition,yield:extractedMeta.yield,times:extractedMeta.times,categories};
 }
-async function pdfText(file){
+async function pdfText(file,statusElement){
  await loadOriginalImportModules();
- return window.MRBRecipeImportOCR.pdfText(file,null);
+ return window.MRBRecipeImportOCR.pdfText(file,statusElement||null);
 }
-async function readImport(file){
- const isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);
- if(isPdf){const extracted=await pdfText(file);return parseText(extracted.text,extracted.images||[])}
+async function readImport(file,statusElement){
+ const name=String(file.name||'').toLowerCase();
+ const isPdf=file.type==='application/pdf'||/\.pdf$/.test(name);
+ const isImage=(file.type||'').startsWith('image/')||/\.(png|jpe?g|webp|bmp|tiff?)$/.test(name);
+ if(isPdf){const extracted=await pdfText(file,statusElement);return parseText(extracted.text,extracted.images||[])}
+ if(isImage){
+  await loadOriginalImportModules();
+  const recognized=await window.MRBRecipeImportOCR.recognizeImage(file,'Reading recipe image',statusElement||null);
+  return parseText(recognized);
+ }
  const raw=await file.text();
+ if(/\.txt$/.test(name)||file.type==='text/plain')return parseText(raw);
  try{
   const parsed=JSON.parse(raw);
   const list=Array.isArray(parsed)?parsed:(Array.isArray(parsed.recipes)?parsed.recipes:[parsed]);
@@ -219,12 +227,13 @@ function field(label,id,type='textarea'){
 function addImportControl(host,existingSelector){
  if(!host||host.querySelector('[data-recipe-import-control]'))return;
  const box=document.createElement('div');box.dataset.recipeImportControl='1';box.className='field';
- const button=document.createElement('button');button.type='button';button.className=app==='kitchen'?'action':'btn';button.textContent='📥 Import PDF Recipe';
- const note=document.createElement('div');note.className='muted small';note.textContent='Choose a text-based recipe PDF. Review and correct the extracted fields before importing.';
- const input=document.createElement('input');input.type='file';input.accept='.pdf,application/pdf';input.style.display='none';
+ const button=document.createElement('button');button.type='button';button.className='action';button.textContent='📥 Import Recipe';
+ const note=document.createElement('div');note.className='muted small';note.textContent='Choose a PDF, TXT, JSON recipe file, or a recipe image. Scanned PDFs and images use OCR. Review the extracted fields, then save.';
+ const status=document.createElement('div');status.className='muted small';status.setAttribute('aria-live','polite');
+ const input=document.createElement('input');input.type='file';input.accept='.pdf,.txt,.json,.png,.jpg,.jpeg,.webp,application/pdf,text/plain,application/json,image/*';input.style.display='none';
  button.addEventListener('click',()=>input.click());
- input.addEventListener('change',async()=>{const file=input.files&&input.files[0];if(!file)return;button.disabled=true;button.textContent='Reading PDF…';try{const recipe=await readImport(file);showImportPreview(recipe)}catch(e){alert('Could not read this PDF: '+(e.message||'Unsupported PDF.'))}finally{button.disabled=false;button.textContent='📥 Import PDF Recipe';input.value=''}});
- box.append(button,note,input);host.insertBefore(box,host.firstChild);
+ input.addEventListener('change',async()=>{const file=input.files&&input.files[0];if(!file)return;button.disabled=true;button.textContent='Reading recipe…';status.textContent='Preparing import…';try{const recipe=await readImport(file,status);status.textContent='Recipe extracted. Opening review…';showImportPreview(recipe)}catch(e){status.textContent='';alert('Could not import this recipe: '+(e.message||'Unsupported file.'))}finally{button.disabled=false;button.textContent='📥 Import Recipe';input.value=''}});
+ box.append(button,note,status,input);host.insertBefore(box,host.firstChild);
 }
 function setVal(id,v){const el=$(id);if(el)el.value=v??''}
 function fillEditor(r){

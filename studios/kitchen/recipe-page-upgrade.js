@@ -174,9 +174,10 @@ async function pdfText(file){
  await loadOriginalImportModules();
  return window.MRBRecipeImportOCR.pdfText(file,null);
 }
-async function readImport(file){
+async function readImport(file,statusNode){
  const isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);
- if(isPdf){const extracted=await pdfText(file);return parseText(extracted.text,extracted.images||[])}
+ if(isPdf){await loadOriginalImportModules();const extracted=await window.MRBRecipeImportOCR.pdfText(file,statusNode);return parseText(extracted.text,extracted.images||[])}
+ if(file.type&&file.type.startsWith('image/')){await loadOriginalImportModules();const recognized=await window.MRBRecipeImportOCR.recognizeImage(file,'Reading recipe image',statusNode);return parseText(recognized,[])}
  const raw=await file.text();
  try{
   const parsed=JSON.parse(raw);
@@ -219,12 +220,13 @@ function field(label,id,type='textarea'){
 function addImportControl(host,existingSelector){
  if(!host||host.querySelector('[data-recipe-import-control]'))return;
  const box=document.createElement('div');box.dataset.recipeImportControl='1';box.className='field';
- const button=document.createElement('button');button.type='button';button.className=app==='kitchen'?'action':'btn';button.textContent='📥 Import PDF Recipe';
- const note=document.createElement('div');note.className='muted small';note.textContent='Choose a text-based recipe PDF. Review and correct the extracted fields before importing.';
- const input=document.createElement('input');input.type='file';input.accept='.pdf,application/pdf';input.style.display='none';
+ const button=document.createElement('button');button.type='button';button.className=app==='kitchen'?'action':'btn';button.textContent='📥 Import Recipe';
+ const note=document.createElement('div');note.className='muted small';note.textContent='Choose PDF, TXT, JSON, or a recipe image. Scanned PDFs and images use OCR. Review the imported fields, then save.';
+ const status=document.createElement('div');status.className='muted small';status.setAttribute('aria-live','polite');
+ const input=document.createElement('input');input.type='file';input.accept='.pdf,.txt,.text,.json,.jpg,.jpeg,.png,.webp,application/pdf,text/plain,application/json,image/*';input.style.display='none';
  button.addEventListener('click',()=>input.click());
- input.addEventListener('change',async()=>{const file=input.files&&input.files[0];if(!file)return;button.disabled=true;button.textContent='Reading PDF…';try{const recipe=await readImport(file);showImportPreview(recipe)}catch(e){alert('Could not read this PDF: '+(e.message||'Unsupported PDF.'))}finally{button.disabled=false;button.textContent='📥 Import PDF Recipe';input.value=''}});
- box.append(button,note,input);host.insertBefore(box,host.firstChild);
+ input.addEventListener('change',async()=>{const file=input.files&&input.files[0];if(!file)return;button.disabled=true;button.textContent='Reading recipe…';status.textContent='Preparing import…';try{const recipe=await readImport(file,status);showImportPreview(recipe)}catch(e){status.textContent='';alert('Could not read this recipe: '+(e.message||'Unsupported file.'))}finally{button.disabled=false;button.textContent='📥 Import Recipe';input.value=''}});
+ box.append(button,note,status,input);host.insertBefore(box,host.firstChild);
 }
 function setVal(id,v){const el=$(id);if(el)el.value=v??''}
 function fillEditor(r){

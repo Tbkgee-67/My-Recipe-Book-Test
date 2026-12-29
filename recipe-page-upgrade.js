@@ -175,16 +175,41 @@ async function pdfText(file){
  return window.MRBRecipeImportOCR.pdfText(file,null);
 }
 async function readImport(file){
- const isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);
- if(isPdf){const extracted=await pdfText(file);return parseText(extracted.text,extracted.images||[])}
+ const name=String(file.name||'').toLowerCase(),type=String(file.type||'').toLowerCase();
+ if(type==='application/pdf'||name.endsWith('.pdf')){const extracted=await pdfText(file);return parseText(extracted.text,extracted.images||[])}
+ if(type.startsWith('image/')||/\\.(png|jpe?g|webp|bmp|tiff?)$/i.test(name)){
+  await loadOriginalImportModules();
+  const raw=await window.MRBRecipeImportOCR.recognizeImage(file,'Reading recipe photo',null);
+  return parseText(raw);
+ }
+ if(name.endsWith('.docx')||type.includes('wordprocessingml')){
+  if(!window.mammoth){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js';s.onload=resolve;s.onerror=()=>reject(new Error('Word document support could not load. Save the file as PDF or TXT and try again.'));document.head.appendChild(s)})}
+  const result=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
+  if(!result.value.trim())throw new Error('No readable recipe text was found in this Word document.');
+  return parseText(result.value);
+ }
  const raw=await file.text();
- try{
-  const parsed=JSON.parse(raw);
-  const list=Array.isArray(parsed)?parsed:(Array.isArray(parsed.recipes)?parsed.recipes:[parsed]);
-  const candidate=list.find(x=>x&&(x.title||x.name||x.ingredients||x.directions||x.instructions));
-  if(!candidate)throw new Error('No recipe was found in that file.');
-  return normalize(candidate);
- }catch(e){if(e instanceof SyntaxError)return parseText(raw);throw e}
+ try{const parsed=JSON.parse(raw);const list=Array.isArray(parsed)?parsed:(Array.isArray(parsed.recipes)?parsed.recipes:[parsed]);const candidate=list.find(x=>x&&(x.title||x.name||x.ingredients||x.directions||x.instructions));if(!candidate)throw new Error('No recipe was found in that file.');return normalize(candidate)}
+ catch(e){if(e instanceof SyntaxError)return parseText(raw);throw e}
+}
+function recipeFromStructuredData(data,url){
+ const all=Array.isArray(data)?data:(data&&Array.isArray(data['@graph'])?data['@graph']:[data]);
+ const recipe=all.find(x=>x&&((Array.isArray(x['@type'])&&x['@type'].includes('Recipe'))||x['@type']==='Recipe'||String(x['@type']||'').endsWith(':Recipe')));
+ if(!recipe)return null;
+ const instructions=Array.isArray(recipe.recipeInstructions)?recipe.recipeInstructions.map(x=>typeof x==='string'?x:(x.text||x.name||'')).filter(Boolean).join('\\n'):String(recipe.recipeInstructions||'');
+ const image=Array.isArray(recipe.image)?(typeof recipe.image[0]==='string'?recipe.image[0]:recipe.image[0]?.url||''):(typeof recipe.image==='string'?recipe.image:recipe.image?.url||'');
+ return normalize({title:recipe.name,description:recipe.description,ingredients:Array.isArray(recipe.recipeIngredient)?recipe.recipeIngredient.join('\\n'):recipe.recipeIngredient,directions:instructions,websiteLink:url,photo:image,yield:recipe.recipeYield,times:[recipe.prepTime,recipe.cookTime,recipe.totalTime].filter(Boolean).join(' · ')});
+}
+async function readRecipeUrl(url){
+ let parsedUrl;try{parsedUrl=new URL(url)}catch(e){throw new Error('Please enter a complete recipe website address.')}
+ if(!/^https?:$/.test(parsedUrl.protocol))throw new Error('Please use an http or https recipe website address.');
+ let response;try{response=await fetch(parsedUrl.href,{credentials:'omit',mode:'cors'})}catch(e){throw new Error('This website blocks automatic importing from other apps. Use “Autofill from text” and paste the recipe instead.')}
+ if(!response.ok)throw new Error('The recipe website could not be opened (HTTP '+response.status+'). Try pasting the recipe text instead.');
+ const html=await response.text(),doc=new DOMParser().parseFromString(html,'text/html');
+ for(const script of doc.querySelectorAll('script[type="application/ld+json"]')){try{const data=JSON.parse(script.textContent||'');const recipe=recipeFromStructuredData(data,parsedUrl.href);if(recipe&&recipe.ingredients&&recipe.directions)return recipe}catch(e){}}
+ const body=doc.body?.innerText||doc.body?.textContent||'';
+ if(body.trim()){const recipe=parseText(body);recipe.source=parsedUrl.href;return recipe}
+ throw new Error('No readable recipe was found on that page. Try pasting the recipe text instead.');
 }
 function showImportPreview(r){
  const old=document.getElementById('recipeImportPreview');if(old)old.remove();
@@ -218,13 +243,30 @@ function field(label,id,type='textarea'){
 }
 function addImportControl(host,existingSelector){
  if(!host||host.querySelector('[data-recipe-import-control]'))return;
- const box=document.createElement('div');box.dataset.recipeImportControl='1';box.className='field';
- const button=document.createElement('button');button.type='button';button.className=app==='kitchen'?'action':'btn';button.textContent='📥 Import PDF Recipe';
- const note=document.createElement('div');note.className='muted small';note.textContent='Choose a text-based recipe PDF. Review and correct the extracted fields before importing.';
- const input=document.createElement('input');input.type='file';input.accept='.pdf,application/pdf';input.style.display='none';
- button.addEventListener('click',()=>input.click());
- input.addEventListener('change',async()=>{const file=input.files&&input.files[0];if(!file)return;button.disabled=true;button.textContent='Reading PDF…';try{const recipe=await readImport(file);showImportPreview(recipe)}catch(e){alert('Could not read this PDF: '+(e.message||'Unsupported PDF.'))}finally{button.disabled=false;button.textContent='📥 Import PDF Recipe';input.value=''}});
- box.append(button,note,input);host.insertBefore(box,host.firstChild);
+ const box=document.createElement('div');box.dataset.recipeImportControl='1';box.style.cssText='position:relative;margin:10px 0 18px;padding:14px;border:1px solid var(--line,#514638);border-radius:14px;background:var(--panel,#24211d)';
+ const photoLabel=document.createElement('label');photoLabel.textContent='▧\\nClick to Add Image';photoLabel.style.cssText='white-space:pre-line;display:flex;align-items:center;justify-content:center;text-align:center;min-height:112px;width:150px;max-width:100%;margin:0 auto 18px;border:1px dashed var(--gold,#d6a64b);border-radius:14px;color:var(--gold2,#f0c66e);font-weight:650;cursor:pointer';
+ const photoInput=document.createElement('input');photoInput.type='file';photoInput.accept='image/*';photoInput.style.display='none';
+ const importButton=document.createElement('button');importButton.type='button';importButton.className=app==='kitchen'?'action primary':'btn primary';importButton.textContent='✂ Autofill recipe from…';importButton.style.cssText='display:block;width:min(100%,340px);margin:0 auto;padding:13px 16px;font-weight:750';
+ const menu=document.createElement('div');menu.hidden=true;menu.style.cssText='position:relative;z-index:5;width:min(100%,390px);margin:8px auto 0;border:1px solid var(--line,#514638);border-radius:12px;overflow:hidden;background:var(--panel2,#302a24);box-shadow:0 8px 24px #0007';
+ const status=document.createElement('div');status.className='muted small';status.style.cssText='text-align:center;margin-top:9px;min-height:1.2em';
+ const urlInput=document.createElement('input');urlInput.type='url';urlInput.placeholder='Paste recipe website URL';urlInput.style.cssText='display:none;width:100%;margin-top:9px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text)';
+ const urlGo=document.createElement('button');urlGo.type='button';urlGo.textContent='Import from URL';urlGo.className=app==='kitchen'?'action primary':'btn primary';urlGo.style.cssText='display:none;width:100%;margin-top:7px';
+ const textArea=document.createElement('textarea');textArea.placeholder='Paste the recipe text here…';textArea.style.cssText='display:none;width:100%;min-height:145px;margin-top:9px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit';
+ const textGo=document.createElement('button');textGo.type='button';textGo.textContent='Read pasted recipe';textGo.className=app==='kitchen'?'action primary':'btn primary';textGo.style.cssText='display:none;width:100%;margin-top:7px';
+ const photoPreview=document.createElement('img');photoPreview.alt='Selected recipe image';photoPreview.style.cssText='display:none;max-width:100%;max-height:130px;object-fit:contain;margin:10px auto 0;border-radius:9px';
+ const docInput=document.createElement('input');docInput.type='file';docInput.accept='.pdf,.docx,.txt,.text,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,application/json';docInput.style.display='none';
+ function hideSubforms(){urlInput.style.display=urlGo.style.display=textArea.style.display=textGo.style.display='none';photoPreview.style.display='none'}
+ function addOption(kind,icon,label){const b=document.createElement('button');b.type='button';b.textContent=icon+'   '+label;b.style.cssText='display:block;width:100%;text-align:left;padding:13px 15px;border:0;border-bottom:1px solid var(--line,#514638);background:transparent;color:var(--text,#f5f0e7);font:inherit';b.addEventListener('click',()=>{menu.hidden=true;hideSubforms();if(kind==='link'){urlInput.style.display=urlGo.style.display='block';urlInput.focus()}else if(kind==='text'){textArea.style.display=textGo.style.display='block';textArea.focus()}else if(kind==='photo')photoInput.click();else docInput.click()});menu.appendChild(b)}
+ [['link','🔗','Autofill from URL'],['text','▤','Autofill from text'],['photo','▧','Scan from photo'],['document','▤','Scan from document (PDF, DOCX, TXT, etc)']].forEach(o=>addOption(...o));
+ importButton.addEventListener('click',()=>{menu.hidden=!menu.hidden;hideSubforms()});
+ photoLabel.addEventListener('click',()=>photoInput.click());
+ photoInput.addEventListener('change',async()=>{const file=photoInput.files?.[0];if(!file)return;photoPreview.src=URL.createObjectURL(file);photoPreview.style.display='block';await runImport(async()=>{await loadOriginalImportModules();const raw=await window.MRBRecipeImportOCR.recognizeImage(file,'Reading recipe photo',null);const recipe=parseText(raw);recipe.photo=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(String(rd.result||''));rd.onerror=()=>reject(new Error('The image could not be loaded.'));rd.readAsDataURL(file)});return recipe});photoInput.value=''});
+ urlGo.addEventListener('click',()=>runImport(()=>readRecipeUrl(urlInput.value.trim())));
+ textGo.addEventListener('click',()=>{if(!textArea.value.trim()){alert('Paste the recipe text first.');return}runImport(async()=>parseText(textArea.value))});
+ docInput.addEventListener('change',()=>{const f=docInput.files?.[0];if(f)runImport(()=>readImport(f));docInput.value=''});
+ async function runImport(work){importButton.disabled=true;importButton.textContent='Reading recipe…';status.textContent='Please wait while the recipe is read.';try{const recipe=await work();showImportPreview(recipe);status.textContent=''}catch(e){status.textContent='';alert('Could not import this recipe: '+(e.message||'Please try another format.'))}finally{importButton.disabled=false;importButton.textContent='✂ Autofill recipe from…'}}
+ box.append(photoLabel,photoInput,importButton,menu,urlInput,urlGo,textArea,textGo,photoPreview,docInput,status);
+ host.insertBefore(box,host.firstChild);
 }
 function setVal(id,v){const el=$(id);if(el)el.value=v??''}
 function fillEditor(r){

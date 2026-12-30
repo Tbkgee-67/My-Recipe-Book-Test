@@ -58,7 +58,7 @@ const sections={
  Cider:["ABV Calculator","Sugar to Raise ABV","Sweetness & Back-Sweetening","Cider Batch Scaling"],
  Beer:["ABV Calculator","Priming Sugar Calculator","Batch Volume Scaling","Hydrometer Temperature Correction"]
 };
-const allBrewingTools=["ABV Calculator","Sugar to Raise ABV","Honey to Raise ABV","Sweetness & Back-Sweetening","Wine Batch Scaling","Mead Batch Scaling","Cider Batch Scaling","Priming Sugar Calculator","Batch Volume Scaling","Hydrometer Temperature Correction","Fruit Sugar Lookup"];
+const allBrewingTools=["ABV Calculator","Sugar to Raise ABV","Honey to Raise ABV","Sweetness & Back-Sweetening","Wine Batch Scaling","Mead Batch Scaling","Cider Batch Scaling","Priming Sugar Calculator","Batch Volume Scaling","Hydrometer Temperature Correction","Fruit Sugar Lookup","Recipe PDF"];
 let currentSection="Wine",currentRecipeId=null,selectedBrewingRecipeId=null,recipeReturnScreen="recipes";
 const $=id=>document.getElementById(id);
 let brewingNavIndex=history.state&&history.state.brewingStudio&&Number.isFinite(history.state.navIndex)?history.state.navIndex:0;
@@ -314,6 +314,6 @@ function updateBrewingPhotoPreview(){const host=document.getElementById('brewing
 document.addEventListener('DOMContentLoaded',()=>{const input=document.getElementById('rPhotoFile');if(input)input.addEventListener('change',()=>{const file=input.files&&input.files[0];if(!file)return;if(!file.type.startsWith('image/')){alert('Please choose an image file.');input.value='';return}if(file.size>5*1024*1024){alert('Please choose an image smaller than 5 MB.');input.value='';return}const reader=new FileReader();reader.onload=()=>{currentRecipePhoto=String(reader.result||'');updateBrewingPhotoPreview()};reader.onerror=()=>alert('The image could not be loaded.');reader.readAsDataURL(file)});updateBrewingPhotoPreview()});
 </script>
 <script src="../../recipe-page-upgrade.js?v=34"></script>
-<script src="../studio-pdf-import.js?v=1"></script>
+<script src="../studio-pdf-import.js?v=1"></script><script src="../studio-pdf-tools.js?v=1"></script>
 <script src="../../recipe-cook-mode.js?v=1"></script>
 </body></html>

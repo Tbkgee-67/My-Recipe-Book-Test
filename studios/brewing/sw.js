@@ -1,5 +1,5 @@
-// brewing-studio-cache-v2-20261222 — offline cache and controlled app updates.
-const CACHE_NAME = "brewing-studio-cache-v5-20261230-pdf-only-add";
+// brewing-studio-cache-v3-20261222 — offline cache and controlled app updates.
+const CACHE_NAME = -20261230-recipe-pdf-tool"brewing-studio-cache-v5-20261230-pdf-only-add";
 self.addEventListener("install", () => {
   // The app's Update Now notice controls when the waiting worker activates.
 });

@@ -1,5 +1,5 @@
 // sourdough-studio-cache-v3-20261220 — offline cache and controlled app updates.
-const CACHE_NAME = -20261230-recipe-pdf-tool"sourdough-studio-cache-v4-20261230-pdf-only-add";
+const CACHE_NAME = "sourdough-studio-cache-v5-20261230-recipe-pdf-tool";
 self.addEventListener("install", () => {
   // The app's Update Now notice controls when the waiting worker activates.
 });

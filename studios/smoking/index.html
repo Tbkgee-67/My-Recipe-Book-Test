@@ -125,7 +125,7 @@ const tools=[
  'Curing Reference Charts',
  'Smoking Temperature & Time Guide',
  'Temperature Probe Log',
- 'Fruit Sugar Lookup'
+ 'Fruit Sugar Lookup',\n 'Recipe Nutrition & Scaling'
 ];
 let currentSection="Smoking",currentRecipeId=null;
 const $=id=>document.getElementById(id);
@@ -174,6 +174,8 @@ function curingReferenceMarkup(){
 function changeChartZoom(delta){const el=$('curingChartZoom');if(!el)return;let z=Number(el.dataset.zoom||1);z=Math.max(.8,Math.min(1.5,Math.round((z+delta)*10)/10));el.dataset.zoom=z;el.style.zoom=z;const label=$('chartZoomLevel');if(label)label.textContent=Math.round(z*100)+'%';}
 function resetChartZoom(){const el=$('curingChartZoom');if(!el)return;el.dataset.zoom=1;el.style.zoom=1;const label=$('chartZoomLevel');if(label)label.textContent='100%';}
 
+function recipeAnalysisMarkup(){const recipes=getRecipes();return '<div class="panel"><p>Select a saved recipe to view its nutrition information and adjust ingredient quantities. The original saved recipe will not be changed.</p><label>Choose recipe</label><select id="analysisRecipe" onchange="showRecipeAnalysis()"><option value="">Select a recipe</option>'+recipes.map(r=>'<option value="'+String(r.id).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+String(r.name||'Untitled recipe').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</option>').join('')+'</select><div id="recipeAnalysisOutput"></div></div>'}
+function showRecipeAnalysis(){const id=$('analysisRecipe')?.value,host=$('recipeAnalysisOutput');if(!host)return;const r=getRecipes().find(x=>String(x.id)===String(id));if(!r){host.innerHTML='';return}if(window.TBKSmokingRecipeAnalysis)window.TBKSmokingRecipeAnalysis.render(host,r);else host.textContent='Recipe analysis is loading. Please reopen this tool.'}
 function toolMarkup(t,s){
  if(t==='Fruit Sugar Lookup')return fruitSugarMarkup();
  if(t==='Curing Reference Charts')return curingReferenceMarkup();

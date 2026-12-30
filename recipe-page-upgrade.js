@@ -671,12 +671,13 @@ function upgradeDetail(){
   kitchenStyleDetail(host,r,'sourdough');metaSection(host,r);nutritionSection(host,r);queueAutomaticNutrition(host,r);scaleRecipeSection(host,r);addPrintButton(host,r,'.toolbar');
  }else if(app==='smoking'){
   const r=typeof getRecipes==='function'?getRecipes().find(x=>String(x.id)===String(currentRecipeId)):null,host=$('recipeDetailBody');if(!r||!host)return;
-  kitchenStyleDetail(host,r,'smoking');metaSection(host,r);nutritionSection(host,r);queueAutomaticNutrition(host,r);scaleRecipeSection(host,r);addPrintButton(host,r,'.recipe-actions');
+  kitchenStyleDetail(host,r,'smoking');metaSection(host,r);addPrintButton(host,r,'.recipe-actions');
  }else if(app==='brewing'){
   const r=typeof getRecipes==='function'?getRecipes().find(x=>String(x.id)===String(selectedBrewingRecipeId)):null,host=$('recipeDetailBody');if(!r||!host)return;
   kitchenStyleDetail(host,r,'brewing');metaSection(host,r);nutritionSection(host,r);queueAutomaticNutrition(host,r);scaleRecipeSection(host,r);addPrintButton(host,r,'.recipe-actions');
  }
 }
+window.TBKSmokingRecipeAnalysis={render:function(host,r){if(!host||!r)return;host.innerHTML='';const ingredients=document.createElement('section');ingredients.className='panel';const heading=document.createElement('h3');heading.textContent='Ingredients';const body=document.createElement('div');body.className='recipe-content';body.style.whiteSpace='pre-wrap';body.textContent=r.ingredients||'No ingredients saved for this recipe.';ingredients.append(heading,body);host.appendChild(ingredients);nutritionSection(host,r);queueAutomaticNutrition(host,r);scaleRecipeSection(host,r)}};
 function installHooks(){
  if(app==='kitchen'){
   const originalOpen=window.openRecipe;if(typeof originalOpen==='function'&&!originalOpen.__recipeUpgrade){const wrapped=function(id){originalOpen(id);setTimeout(upgradeDetail,0)};wrapped.__recipeUpgrade=true;window.openRecipe=wrapped;}

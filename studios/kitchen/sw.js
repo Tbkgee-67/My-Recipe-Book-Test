@@ -1,5 +1,5 @@
 // kitchen-studio-cache-v2-20261220 — offline cache and controlled app updates.
-const CACHE_NAME = "kitchen-studio-cache-v19-20261224-recipe-import-scale";
+const CACHE_NAME = "kitchen-studio-cache-v20-20261230-pdf-only-add";
 self.addEventListener("install", () => {
   // The app's Update Now notice controls when the waiting worker activates.
 });

@@ -626,6 +626,7 @@ function scaleRecipeSection(host,r){
 function printRecipe(r){
  if(!r)return;
  const title=r.title||r.name||'Recipe',source=r.websiteLink||r.source||'';
+ const briefDescription=String(r.description||'').trim().split(/\\s+/).slice(0,30).join(' ');
  const w=window.open('','_blank');
  if(!w){alert('Allow pop-ups to print or save this recipe as a PDF.');return}
  const section=(name,value)=>'<section><h2>'+esc(name)+'</h2><div>'+esc(value||'')+'</div></section>';
@@ -634,7 +635,7 @@ function printRecipe(r){
  const nutrition=r.nutrition?section('Nutrition chart',r.nutrition):'';
  const meta=[cleanRecipeYield(r.yield||r.servings),normalizeRecipeTimes(recipeTimeSource(r))].filter(Boolean).join(' · ');
  const autoPrint='<script>window.onload=function(){window.print()}</script>';
- w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{font:15px Arial,sans-serif;color:#222;max-width:760px;margin:28px auto;padding:0 22px}h1{font:700 28px Georgia,serif;margin:0 0 8px}.photo{width:100%;max-height:360px;object-fit:cover;margin:12px 0 18px;border-radius:8px}section{margin:18px 0;break-inside:avoid}h2{font:700 18px Georgia,serif;border-bottom:1px solid #aaa;padding-bottom:5px}section div{white-space:pre-wrap;line-height:1.5}a{color:#174ea6;overflow-wrap:anywhere}.meta{color:#555;margin:4px 0 14px}@media print{body{margin:0 auto}.photo{max-height:300px}}</style></head><body><h1>'+esc(title)+'</h1><div class="meta">'+esc(meta)+'</div>'+photo+section('Description',r.description)+section('Ingredients',r.ingredients)+section('Directions',r.directions||r.instructions)+sourceSection+nutrition+autoPrint+'</body></html>');
+ w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{font:15px Arial,sans-serif;color:#222;max-width:760px;margin:28px auto;padding:0 22px}h1{font:700 28px Georgia,serif;margin:0 0 8px}.photo{width:100%;max-height:360px;object-fit:cover;margin:12px 0 18px;border-radius:8px}section{margin:18px 0;break-inside:avoid}h2{font:700 18px Georgia,serif;border-bottom:1px solid #aaa;padding-bottom:5px}section div{white-space:pre-wrap;line-height:1.5}a{color:#174ea6;overflow-wrap:anywhere}.meta{color:#555;margin:4px 0 14px}@media print{body{margin:0 auto}.photo{max-height:300px}}</style></head><body><h1>'+esc(title)+'</h1><div class="meta">'+esc(meta)+'</div>'+photo+section('Description',briefDescription)+section('Ingredients',r.ingredients)+section('Directions',r.directions||r.instructions)+sourceSection+nutrition+autoPrint+'</body></html>');
  w.document.close();
 }
 function addPrintButton(host,r,selector){

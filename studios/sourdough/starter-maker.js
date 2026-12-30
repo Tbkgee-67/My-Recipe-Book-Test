@@ -49,7 +49,7 @@
         <h3>Today's progress log</h3>
         <div class="field"><label for="starterRise">Rise since feeding</label><select id="starterRise"><option value="">Choose…</option><option>Not rising yet</option><option>Less than doubled</option><option>Doubled</option><option>Tripled or more</option><option>Rose and collapsed</option></select></div>
         <div class="field"><label for="starterBubbles">Bubbles</label><select id="starterBubbles"><option value="">Choose…</option><option>None</option><option>A few</option><option>Many throughout</option></select></div>
-        <div class="field"><label for="starterSmell">Smell</label><select id="starterSmell"><option value="">Choose…</option><option>Flour / mild</option><option>Fruity / yeasty</option><option> pleasantly tangy</option><option>Sharp / acetone-like</option><option>Unpleasant / rotten</option></select></div>
+        <div class="field"><label for="starterSmell">Smell</label><select id="starterSmell"><option value="">Choose…</option><option>Flour / mild</option><option>Fruity / yeasty</option><option>Pleasantly tangy</option><option>Sharp / acetone-like</option><option>Unpleasant / rotten</option></select></div>
         <div class="field"><label for="starterTemp">Room temperature (°C)</label><input id="starterTemp" type="number" step="0.5" placeholder="e.g. 24"></div>
         <div class="field"><label for="starterNotes">Notes</label><textarea id="starterNotes" placeholder="Record feeding time, rise height, or anything unusual…"></textarea></div>
         <button class="btn primary" onclick="saveStarterLog(${day})">Save today's log</button>

@@ -125,7 +125,8 @@ const tools=[
  'Curing Reference Charts',
  'Smoking Temperature & Time Guide',
  'Fruit Sugar Lookup',
- 'Recipe Nutrition & Scaling'
+ 'Recipe Nutrition & Scaling',
+ 'Recipe PDF'
 ];
 let currentSection="Smoking",currentRecipeId=null;
 const $=id=>document.getElementById(id);
@@ -177,6 +178,7 @@ function resetChartZoom(){const el=$('curingChartZoom');if(!el)return;el.dataset
 function recipeAnalysisMarkup(){const recipes=getRecipes();return '<div class="panel"><p>Select a saved recipe to view its nutrition information and adjust ingredient quantities. The original saved recipe will not be changed.</p><label>Choose recipe</label><select id="analysisRecipe" onchange="showRecipeAnalysis()"><option value="">Select a recipe</option>'+recipes.map(r=>'<option value="'+String(r.id).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+String(r.name||'Untitled recipe').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</option>').join('')+'</select><div id="recipeAnalysisOutput"></div></div>'}
 function showRecipeAnalysis(){const id=$('analysisRecipe')?.value,host=$('recipeAnalysisOutput');if(!host)return;const r=getRecipes().find(x=>String(x.id)===String(id));if(!r){host.innerHTML='';return}if(window.TBKSmokingRecipeAnalysis)window.TBKSmokingRecipeAnalysis.render(host,r);else host.textContent='Recipe analysis is loading. Please reopen this tool.'}
 function toolMarkup(t,s){
+ if(t==='Recipe PDF')return window.TBKSmokingPDFTools?window.TBKSmokingPDFTools.render():'Loading PDF tools…';
  if(t==='Recipe Nutrition & Scaling')return recipeAnalysisMarkup();
  if(t==='Fruit Sugar Lookup')return fruitSugarMarkup();
  if(t==='Curing Reference Charts')return curingReferenceMarkup();
@@ -392,6 +394,7 @@ async function importBackup(){let f=$('backupFile').files[0];if(!f){$('backupSta
 })();
 </script>
 
-<script src="../../recipe-page-upgrade.js?v=34"></script>
+<script src="../../recipe-page-upgrade.js?v=35"></script>
+<script src="./smoking-pdf-tools.js?v=1"></script>
 <script src="../../recipe-cook-mode.js?v=1"></script>
 </body></html>

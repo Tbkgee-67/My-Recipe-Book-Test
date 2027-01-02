@@ -300,7 +300,7 @@ function nutritionButton(text,fn){
  const b=document.createElement('button');b.type='button';b.className=app==='kitchen'?'action':'btn';b.textContent=text;b.style.cssText='margin:8px 8px 0 0';b.addEventListener('click',fn);return b;
 }
 function ingredientLines(raw){
- return String(raw||'').split(/\r?\n/).map(x=>x.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').trim()).filter(x=>x.length>1);
+ return String(raw||'').split(/\r?\n|;\s*(?=(?:\d|[½¼¾⅓⅔⅛⅜⅝⅞]))/).map(x=>x.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').trim()).filter(x=>x.length>1);
 }
 function ingredientQuantity(line,perUnitMultiplier=1){
  let raw=String(line||'').trim();
@@ -344,6 +344,7 @@ function ingredientQuantity(line,perUnitMultiplier=1){
   const known=[
    [/sourdough (?:starter )?(?:discard|starter)|starter discard|sourdough discard/,182,5.2,38.2,0.5,0.2],
   [/sourdough (?:starter )?(?:discard|starter)|starter discard|sourdough discard/,182,5.2,38.2,0.5,0.2],
+   [/sourdough.*(?:starter|discard)|starter discard/,182,5.2,38.2,0.5,0.2],
   [/all.?purpose flour|plain flour|bread flour|whole wheat flour|flour/,120,8,2.7],
    [/granulated sugar|white sugar|caster sugar|\bsugar\b/,200,12.5,4.2],[/active dry yeast|instant yeast|bread machine yeast|yeast/,120,7.5,2.5],
    [/brown sugar/,220,13.8,4.6],

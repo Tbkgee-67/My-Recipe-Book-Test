@@ -1,6 +1,7 @@
 {
   "name": "The Kitchen Studio",
   "short_name": "Kitchen Studio",
+  "id": "/My-Recipe-Book-Test/studios/kitchen/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

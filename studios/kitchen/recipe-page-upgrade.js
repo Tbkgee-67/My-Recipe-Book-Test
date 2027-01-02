@@ -331,6 +331,7 @@ function ingredientQuantity(line,perUnitMultiplier=1){
  if(app==='kitchen'&&u.startsWith('stick'))u='stick';
  const explicitWeight=raw.match(/\((\d+(?:\.\d+)?)\s*g(?:rams?)?\)/i);
   const food=m[4].replace(/\([^)]*\)/g,' ').replace(/\bplus\s+(?:about\s+)?\d+(?:\.\d+)?\s*g(?:rams?)?\s+more\b.*$/i,'').replace(/^\s*(?:of\s+)?/i,'').replace(/[;,\s.]+$/,'').trim()||raw;
+ let grams=null;
  if(app==='kitchen'&&u==='stick'&&/butter|margarine/i.test(food))grams=n*113.4;
  else if(/^g|gram/.test(u))grams=n;
  else if(u==='kg'||u.startsWith('kilo'))grams=n*1000;
@@ -342,6 +343,7 @@ function ingredientQuantity(line,perUnitMultiplier=1){
   const f=food.toLowerCase();
   const known=[
    [/sourdough (?:starter )?(?:discard|starter)|starter discard|sourdough discard/,182,5.2,38.2,0.5,0.2],
+  [/sourdough (?:starter )?(?:discard|starter)|starter discard|sourdough discard/,182,5.2,38.2,0.5,0.2],
   [/all.?purpose flour|plain flour|bread flour|whole wheat flour|flour/,120,8,2.7],
    [/granulated sugar|white sugar|caster sugar|\bsugar\b/,200,12.5,4.2],[/active dry yeast|instant yeast|bread machine yeast|yeast/,120,7.5,2.5],
    [/brown sugar/,220,13.8,4.6],

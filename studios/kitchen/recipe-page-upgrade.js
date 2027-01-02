@@ -389,8 +389,9 @@ function ingredientQuantity(line,perUnitMultiplier=1){
   return {food,grams,unit:u,quantity:n};
 }
 function localNutritionProfile(food){
- const f=String(food||'').toLowerCase().replace(/\([^)]*\)/g,' ').replace(/\b(chopped|diced|minced|sliced|fresh|dried|ground|grated|packed|softened|melted|room temperature|warm|cold|large|medium|small)\b/g,' ').replace(/\s+/g,' ').trim();
+ const f=String(food||'').toLowerCase().replace(/\bfl\s+our\b/g,'flour').replace(/\([^)]*\)/g,' ').replace(/\b(chopped|diced|minced|sliced|fresh|dried|ground|grated|packed|softened|melted|room temperature|warm|cold|large|medium|small)\b/g,' ').replace(/\s+/g,' ').trim();
  const rows=[
+   [/sourdough.*(?:starter|discard)|starter discard/,182,5.2,38.2,0.5,0.2],
   [/^water$|warm water|cold water/,0,0,0,0,0],
   [/all.?purpose flour|plain flour|bread flour|whole wheat flour|\bflour\b/,364,10.3,76.3,1,0.3],
   [/vital wheat gluten/,370,75.2,13.8,1.9,0],

@@ -322,15 +322,15 @@ function ingredientQuantity(line,perUnitMultiplier=1){
   if(left.grams!==null&&right.grams!==null)return {food:right.food,grams:left.grams+right.grams,unit:'combined',quantity:null};
   return {food:right.food,grams:null,unit:'combined',quantity:null};
  }
- const m=raw.match(/^\s*(?:(\d+(?:\.\d+)?)\s+)?(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*(g|grams?|kg|kilograms?|oz|ounces?|lb|lbs|pounds?|ml|millilit(?:er|re)s?|liters?|litres?|l(?![a-z])|cups?|c|tbsp|tablespoons?|tb|tbs|tsp|teaspoons?|t|sticks?|large|medium|small)?\.?\s*(.*)$/i);
+ const m=raw.match(/^\s*(?:(\d+(?:\.\d+)?)\s+)?(\d+\s+\d+\/\d+|\d+\/\d+|\d+\s*[½¼¾⅓⅔⅛⅜⅝⅞]|[½¼¾⅓⅔⅛⅝⅞]|\d+(?:\.\d+)?)\s*(g|grams?|kg|kilograms?|oz|ounces?|lb|lbs|pounds?|ml|millilit(?:er|re)s?|liters?|litres?|l(?![a-z])|cups?|c|tbsp|tablespoons?|tb|tbs|tsp|teaspoons?|t|sticks?|large|medium|small)?\.?\s*(.*)$/i);
  if(!m)return {food:raw,grams:null,unit:'',quantity:null};
  const multiplier=m[1]?Number(m[1]):1;
  const n=amountNumber(m[2])*multiplier;
  let u=(m[3]||'').toLowerCase();
  if(u==='c')u='cup';if(['t','tb','tbs'].includes(u))u='tbsp';
  if(app==='kitchen'&&u.startsWith('stick'))u='stick';
- const food=m[4].replace(/^\s*(?:of\s+)?/i,'').trim()||raw;
- let grams=null;
+ const explicitWeight=raw.match(/\((\d+(?:\.\d+)?)\s*g(?:rams?)?\)/i);
+  const food=m[4].replace(/\([^)]*\)/g,' ').replace(/\bplus\s+(?:about\s+)?\d+(?:\.\d+)?\s*g(?:rams?)?\s+more\b.*$/i,'').replace(/^\s*(?:of\s+)?/i,'').replace(/[;,\s.]+$/,'').trim()||raw;
  if(app==='kitchen'&&u==='stick'&&/butter|margarine/i.test(food))grams=n*113.4;
  else if(/^g|gram/.test(u))grams=n;
  else if(u==='kg'||u.startsWith('kilo'))grams=n*1000;
@@ -341,7 +341,8 @@ function ingredientQuantity(line,perUnitMultiplier=1){
  else {
   const f=food.toLowerCase();
   const known=[
-   [/all.?purpose flour|plain flour|bread flour|whole wheat flour|flour/,120,8,2.7],
+   [/sourdough (?:starter )?(?:discard|starter)|starter discard|sourdough discard/,182,5.2,38.2,0.5,0.2],
+  [/all.?purpose flour|plain flour|bread flour|whole wheat flour|flour/,120,8,2.7],
    [/granulated sugar|white sugar|caster sugar|\bsugar\b/,200,12.5,4.2],[/active dry yeast|instant yeast|bread machine yeast|yeast/,120,7.5,2.5],
    [/brown sugar/,220,13.8,4.6],
    [/cinnamon/,132,8.25,2.75],[/powdered sugar|icing sugar|confectioners/,120,7.5,2.5],
@@ -381,7 +382,8 @@ function ingredientQuantity(line,perUnitMultiplier=1){
    const found=countWeights.find(([re])=>re.test(f));if(found)grams=n*found[1];
   }
  }
- return {food,grams,unit:u,quantity:n};
+ if(explicitWeight)grams=Number(explicitWeight[1]);
+  return {food,grams,unit:u,quantity:n};
 }
 function localNutritionProfile(food){
  const f=String(food||'').toLowerCase().replace(/\([^)]*\)/g,' ').replace(/\b(chopped|diced|minced|sliced|fresh|dried|ground|grated|packed|softened|melted|room temperature|warm|cold|large|medium|small)\b/g,' ').replace(/\s+/g,' ').trim();
